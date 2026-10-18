@@ -1,0 +1,41 @@
+import prisma from "../config/prisma.js";
+
+export async function writeAuditLog({ actor, organizationId = null, action, entityType, entityId = null, details = null }) {
+  try {
+    await prisma.$executeRaw`
+      INSERT INTO "AuditLog" (
+        "actorUserId", "actorName", "actorEmail", "organizationId",
+        "action", "entityType", "entityId", "details"
+      ) VALUES (
+        ${actor?.id ?? null}, ${actor?.name ?? null}, ${actor?.email ?? null},
+        ${organizationId}, ${action}, ${entityType}, ${entityId},
+        ${details == null ? null : JSON.stringify(details)}::jsonb
+      )
+    `;
+  } catch (error) {
+    // Audit failures should be visible to operators without turning a
+    // successful business action into a misleading failure response.
+    console.error("Audit log write failed:", error);
+  }
+}
+
+export async function getOrganizationAuditLogs(organizationId, adminUserId, limit = 200) {
+  return prisma.$queryRaw`
+    SELECT "id", "actorUserId", "actorName", "actorEmail", "action",
+      "entityType", "entityId", "details", "createdAt"
+    FROM "AuditLog"
+    WHERE "organizationId" = ${organizationId}
+      AND (
+        "actorUserId" = ${adminUserId}
+        OR EXISTS (
+          SELECT 1
+          FROM "User" AS staff
+          WHERE staff."id" = "AuditLog"."actorUserId"
+            AND staff."organizationId" = ${organizationId}
+            AND staff."role" = 'STAFF'
+        )
+      )
+    ORDER BY "createdAt" DESC
+    LIMIT ${limit}
+  `;
+}

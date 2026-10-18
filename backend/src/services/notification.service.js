@@ -1,0 +1,60 @@
+import prisma from "../config/prisma.js";
+import { sendToUser } from "./realtime.service.js";
+
+const NOTIFICATION_RETENTION_MS = 24 * 60 * 60 * 1000;
+
+export async function cleanupExpiredNotifications() {
+  const expiryDate = new Date(
+    Date.now() - NOTIFICATION_RETENTION_MS
+  );
+
+  try {
+    await prisma.notification.deleteMany({
+      where: {
+        createdAt: {
+          lt: expiryDate,
+        },
+      },
+    });
+  } catch (error) {
+    console.error(
+      "Notification cleanup error:",
+      error
+    );
+  }
+}
+
+export async function createNotification({
+  userId,
+  tokenId = null,
+  type,
+  title,
+  message,
+}) {
+  if (!userId) {
+    return null;
+  }
+
+  await cleanupExpiredNotifications();
+
+  const notification =
+    await prisma.notification.create({
+      data: {
+        userId,
+        tokenId,
+        type,
+        title,
+        message,
+      },
+    });
+
+  sendToUser(userId, "NOTIFICATION", {
+    notification,
+  });
+
+  return notification;
+}
+
+setInterval(() => {
+  void cleanupExpiredNotifications();
+}, 60 * 60 * 1000);

@@ -1,0 +1,90 @@
+import prisma from "../config/prisma.js";
+
+const averageOf = (rows) => {
+  if (!rows.length) return null;
+  const recentDurations = rows.slice(0, 20)
+    .map((row) => Math.max(0, (row.completedAt.getTime() - row.servingAt.getTime()) / 60000))
+    .sort((first, second) => first - second);
+  const trimmedDurations = recentDurations.length >= 5
+    ? recentDurations.slice(1, -1)
+    : recentDurations;
+  const minutes = trimmedDurations.reduce((sum, duration) => sum + duration, 0) / trimmedDurations.length;
+  return Math.max(0.5, minutes);
+};
+
+export async function getHandlingAverages(serviceIds) {
+  const ids = [...new Set(serviceIds.filter(Boolean))];
+  if (!ids.length) return new Map();
+  const history = await prisma.token.findMany({
+    where: {
+      status: "COMPLETED",
+      servingAt: { not: null },
+      completedAt: { not: null },
+      session: { serviceId: { in: ids } },
+    },
+    orderBy: { completedAt: "desc" },
+    take: 1000,
+    select: {
+      counterId: true,
+      servingAt: true,
+      completedAt: true,
+      session: { select: { serviceId: true } },
+    },
+  });
+
+  const perCounter = new Map();
+  const perService = new Map();
+  for (const token of history) {
+    const serviceId = token.session.serviceId;
+    const serviceRows = perService.get(serviceId) || [];
+    serviceRows.push(token);
+    perService.set(serviceId, serviceRows);
+    if (token.counterId) {
+      const key = `${serviceId}:${token.counterId}`;
+      const counterRows = perCounter.get(key) || [];
+      counterRows.push(token);
+      perCounter.set(key, counterRows);
+    }
+  }
+
+  const averages = new Map();
+  for (const serviceId of ids) {
+    averages.set(`${serviceId}:*`, averageOf(perService.get(serviceId) || []));
+  }
+  for (const [key, rows] of perCounter) averages.set(key, averageOf(rows));
+  return averages;
+}
+
+export function getAdaptiveHandlingMinutes(averages, serviceId, counterId, fallback = 0) {
+  const average = (counterId && averages.get(`${serviceId}:${counterId}`))
+    ?? averages.get(`${serviceId}:*`);
+  return average ?? Math.max(0, Number(fallback) || 0);
+}
+
+export function compareQueueOrder(first, second) {
+  const timeDifference = first.issuedAt.getTime() - second.issuedAt.getTime();
+  return timeDifference || String(first.id).localeCompare(String(second.id));
+}
+
+export function estimateQueueWaitMinutes({ token, sessionTokens, averageHandlingMinutes, now = new Date() }) {
+  if (["SERVING", "COMPLETED", "CANCELLED", "SKIPPED"].includes(token.status)) return 0;
+  const duration = Math.max(0, Number(averageHandlingMinutes) || 0);
+  const belongsToQueue = (candidate) => (
+    (!token.counterId || !candidate.counterId || candidate.counterId === token.counterId)
+    && ["WAITING", "CALLED", "SERVING"].includes(candidate.status)
+  );
+  const earlierTokens = sessionTokens.filter((candidate) => (
+    belongsToQueue(candidate)
+    && candidate.id !== token.id
+    && compareQueueOrder(candidate, token) < 0
+  ));
+  // Show the expected time through this visitor's own service, not just the
+  // time until staff is free. This keeps the initial estimate consistent with
+  // the per-visitor handling time shown before token creation.
+  const wait = duration + earlierTokens.reduce((minutes, candidate) => {
+    if (candidate.status !== "SERVING" || !candidate.servingAt) return minutes + duration;
+    const elapsed = Math.max(0, (now.getTime() - candidate.servingAt.getTime()) / 60000);
+    return minutes + Math.max(0, duration - elapsed);
+  }, 0);
+  return Math.max(0, Math.ceil(wait));
+}

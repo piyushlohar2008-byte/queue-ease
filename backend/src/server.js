@@ -1,0 +1,39 @@
+import "dotenv/config";
+import app from "./app.js";
+import prisma from "./config/prisma.js";
+import { cleanupRateLimits } from "./middleware/rate-limit.middleware.js";
+import { cleanupRealtimeMessages, startRealtimeBus } from "./services/realtime.service.js";
+import { verifyEmailTransport } from "./config/email.js";
+
+const PORT = process.env.PORT || 5000;
+
+const startServer = async () => {
+  try {
+    await prisma.$connect();
+    console.log("PostgreSQL connected successfully");
+
+    await startRealtimeBus();
+    void verifyEmailTransport().then((emailStatus) => {
+      if (emailStatus !== "ready") console.warn(`Password recovery email status: ${emailStatus}`);
+    });
+    setInterval(() => void cleanupRateLimits(), 60 * 60 * 1000).unref?.();
+    setInterval(() => void cleanupRealtimeMessages(), 60 * 1000).unref?.();
+
+    app.listen(PORT, () => {
+      console.log(`QueueEase API running at http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error("Failed to start backend:", error.message);
+    process.exit(1);
+  }
+};
+
+startServer();
+
+const shutdown = async () => {
+  await prisma.$disconnect();
+  process.exit(0);
+};
+
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

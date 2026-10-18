@@ -1,0 +1,515 @@
+import { useEffect, useMemo, useState } from "react";
+import Swal from "sweetalert2";
+import { Link, useLocation } from "react-router-dom";
+import {
+  getStaffQueue,
+  getStaffHistory,
+  changePassword,
+  serveStaffToken,
+  completeStaffToken,
+  acceptStaffToken,
+  rejectStaffToken,
+  updateMyStaffAvailability,
+} from "../services/api";
+import { downloadStaffHistoryExcel, downloadStaffHistoryPdf } from "../services/staff-report-export";
+import useQueueRealtime from "../hooks/useQueueRealtime";
+
+const EMPTY_TOKENS = [];
+
+function StaffPage({ user, onLogout }) {
+  const location = useLocation();
+  const [queue, setQueue] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [processingTokenId, setProcessingTokenId] = useState(null);
+
+  const loadQueue = async (showRefreshing = false) => {
+    try {
+      setError("");
+
+      if (showRefreshing) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+
+      const data = await getStaffQueue();
+
+      setQueue(data);
+    } catch (err) {
+      console.error("Load staff queue error:", err);
+      setError(
+        err?.message || "Unable to load the staff queue."
+      );
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    const refresh = () => getStaffQueue()
+      .then((data) => { if (active) setQueue(data); })
+      .catch((err) => { if (active) setError(err?.message || "Unable to load the staff queue."); })
+      .finally(() => { if (active) setLoading(false); });
+    void refresh();
+    const intervalId = window.setInterval(refresh, 30000);
+    return () => { active = false; window.clearInterval(intervalId); };
+  }, []);
+
+  const waitingTokens = queue?.waitingTokens || EMPTY_TOKENS;
+  const currentToken = queue?.currentToken ?? null;
+  const acceptedTokens = queue?.acceptedTokens ?? [];
+  const nextToken = waitingTokens[0] ?? null;
+  const availability = queue?.availability || "OFFLINE";
+
+  const queueStats = useMemo(() => {
+    return {
+      waiting: waitingTokens.length,
+      completed: queue?.completedCount ?? 0,
+    };
+  }, [waitingTokens, queue]);
+
+  const handleServeToken = async (tokenId) => {
+    try {
+      setActionError("");
+      setProcessingTokenId(tokenId);
+
+      await serveStaffToken(tokenId);
+
+      await loadQueue(true);
+    } catch (err) {
+      console.error("Serve token error:", err);
+      setActionError(
+        err?.message || "Unable to start serving this token."
+      );
+    } finally {
+      setProcessingTokenId(null);
+    }
+  };
+
+  const handleCompleteToken = async (tokenId) => {
+    try {
+      setActionError("");
+      setProcessingTokenId(tokenId);
+
+      await completeStaffToken(tokenId);
+
+      await loadQueue(true);
+    } catch (err) {
+      console.error("Complete token error:", err);
+      setActionError(
+        err?.message || "Unable to complete this token."
+      );
+    } finally {
+      setProcessingTokenId(null);
+    }
+  };
+
+  useQueueRealtime(() => {
+    void loadQueue(true);
+  });
+
+  const handleDecision = async (tokenId, action) => {
+    try {
+      setActionError("");
+      setProcessingTokenId(tokenId);
+      if (action === "accept") await acceptStaffToken(tokenId);
+      else await rejectStaffToken(tokenId);
+      await loadQueue(true);
+    } catch (err) {
+      setActionError(err?.message || `Unable to ${action} this token.`);
+    } finally {
+      setProcessingTokenId(null);
+    }
+  };
+
+  const handleAvailabilityChange = async () => {
+    const nextAvailability = availability === "ONLINE" ? "OFFLINE" : "ONLINE";
+    setActionError("");
+
+    if (nextAvailability === "OFFLINE") {
+      const unresolvedCount = waitingTokens.length + acceptedTokens.length;
+      if (currentToken || unresolvedCount > 0) {
+        Swal.fire({
+          icon: "warning",
+          title: "Active Queue Protection",
+          html: `<p>You still have ${currentToken ? "a token currently being served" : ""}${currentToken && unresolvedCount > 0 ? " and " : ""}${unresolvedCount > 0 ? `${unresolvedCount} unresolved token(s)` : ""} in your active queue. Please complete or skip them before switching to offline.</p>`,
+          confirmButtonColor: "#2563eb",
+          confirmButtonText: "Understood",
+        });
+        return;
+      }
+    }
+
+    try {
+      const result = await updateMyStaffAvailability(nextAvailability);
+      setQueue((previous) => ({
+        service: null,
+        counter: null,
+        currentToken: null,
+        waitingTokens: [],
+        acceptedTokens: [],
+        completedCount: 0,
+        ...previous,
+        availability: result.availability,
+      }));
+      await loadQueue(true);
+    } catch (err) {
+      const message = err?.message || "Unable to update your availability.";
+      setActionError(message);
+      Swal.fire({
+        icon: "warning",
+        title: "Availability Update Blocked",
+        html: `<p>${message}</p>`,
+        confirmButtonColor: "#2563eb",
+        confirmButtonText: "OK",
+      });
+    }
+  };
+
+  if (location.pathname.endsWith("/history")) return <StaffHistoryPage />;
+  if (location.pathname.endsWith("/profile")) return <StaffProfilePage user={user} onLogout={onLogout} />;
+
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-6 py-12">
+        <div className="mx-auto max-w-6xl">
+          <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+            <p className="text-sm font-medium text-slate-600">
+              Loading your service queue...
+            </p>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-slate-50 px-6 py-10">
+      <div className="mx-auto max-w-6xl space-y-8">
+
+        {/* Header */}
+        <section className="space-y-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">
+                Staff Workspace
+              </p>
+
+              <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
+                Queue Operations
+              </h1>
+
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+                Manage the queue for your assigned service. Your service
+                assignment is enforced by the backend.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <span className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-bold ${availability === "ONLINE" ? "bg-emerald-100 text-emerald-800" : availability === "BUSY" ? "bg-amber-100 text-amber-800" : "bg-slate-200 text-slate-700"}`}><span aria-hidden="true" className={`h-2 w-2 rounded-full ${availability === "ONLINE" ? "bg-emerald-500" : availability === "BUSY" ? "bg-amber-500" : "bg-slate-500"}`} />{availability}</span>
+              <button type="button" onClick={() => void handleAvailabilityChange()} disabled={refreshing || Boolean(currentToken)} aria-label={availability === "ONLINE" ? "Go offline" : "Go online"} className={`inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-xs font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${availability === "ONLINE" ? "border-rose-200 bg-white text-rose-700 hover:bg-rose-50" : "border-emerald-200 bg-emerald-600 text-white hover:bg-emerald-700"}`}>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h16M14 6l6 6-6 6M10 6l-6 6 6 6" /></svg>
+                {availability === "ONLINE" ? "Go offline" : "Go online"}
+              </button>
+              <button type="button" onClick={() => loadQueue(true)} disabled={refreshing} className="inline-flex h-10 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-60 sm:hidden">
+                {refreshing ? "Refreshing…" : "Refresh Queue"}
+              </button>
+            </div>
+          </div>
+
+          <div className="hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm sm:flex">
+            <nav aria-label="Staff pages" className="flex flex-wrap items-center gap-2">
+              <Link to="/staff" className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${location.pathname === "/staff" ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}>Home</Link>
+              <Link to="/staff/history" className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${location.pathname.endsWith("/history") ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}>History</Link>
+              <Link to="/staff/profile" className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${location.pathname.endsWith("/profile") ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}>My Profile</Link>
+            </nav>
+            <button
+              type="button"
+              onClick={() => loadQueue(true)}
+              disabled={refreshing}
+              className="hidden rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-60 sm:inline-flex"
+            >
+              {refreshing ? "Refreshing..." : "Refresh Queue"}
+            </button>
+          </div>
+        </section>
+
+        {/* Error */}
+        {error && (
+          <section className="rounded-2xl border border-rose-200 bg-rose-50 p-4">
+            <p className="text-sm font-medium text-rose-700">
+              {error}
+            </p>
+          </section>
+        )}
+
+        {/* Action Error */}
+        {actionError && (
+          <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+            <p className="text-sm font-medium text-amber-700">
+              {actionError}
+            </p>
+          </section>
+        )}
+
+        {/* Service information */}
+        <section className="grid gap-4 md:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Assigned Service
+            </p>
+
+            <p className="mt-2 text-xl font-bold text-slate-900">
+              {queue?.service?.name || "No service assigned"}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Assigned Counter Name
+            </p>
+
+            <p className="mt-2 text-xl font-bold text-slate-900">
+              {queue?.counter?.label || "Not assigned"}
+            </p>
+            {queue?.counter?.location && <p className="mt-1 text-sm text-slate-500">{queue.counter.location}</p>}
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Queue Status
+            </p>
+
+            <p className="mt-2 text-xl font-bold text-slate-900">
+              {queueStats.waiting} Waiting
+            </p>
+
+            <p className="mt-1 text-sm text-slate-500">
+              {queueStats.completed} completed today
+            </p>
+          </div>
+        </section>
+
+        {/* Current Token */}
+        <section className="rounded-3xl border border-blue-200 bg-white p-6 shadow-sm">
+          <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-wide text-blue-600">
+                Currently Serving
+              </p>
+
+              {currentToken ? (
+                <>
+                  <h2 className="mt-2 text-4xl font-black tracking-tight text-slate-900">
+                    {currentToken.tokenNumber}
+                  </h2>
+
+                  <p className="mt-2 text-sm text-slate-600">
+                    {currentToken.visitor?.name || "Visitor"}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2 className="mt-2 text-2xl font-bold text-slate-400">
+                    No token currently serving
+                  </h2>
+
+                  <p className="mt-2 text-sm text-slate-500">
+                    Start the next waiting token when ready.
+                  </p>
+                </>
+              )}
+            </div>
+
+            {currentToken && (
+              <button
+                type="button"
+                onClick={() =>
+                  handleCompleteToken(currentToken.id)
+                }
+                disabled={processingTokenId === currentToken.id}
+                className="rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {processingTokenId === currentToken.id
+                  ? "Completing..."
+                  : "Mark Completed"}
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* Next Token */}
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                Next Token
+              </p>
+
+              {nextToken ? (
+                <>
+                  <h2 className="mt-2 text-3xl font-black text-slate-900">
+                    {nextToken.tokenNumber}
+                  </h2>
+
+                  <p className="mt-2 text-sm text-slate-600">
+                    {nextToken.visitor?.name || "Visitor"}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2 className="mt-2 text-2xl font-bold text-slate-400">
+                    Queue is empty
+                  </h2>
+
+                  <p className="mt-2 text-sm text-slate-500">
+                    There are currently no waiting visitors.
+                  </p>
+                </>
+              )}
+            </div>
+
+          </div>
+        </section>
+
+        {acceptedTokens.length > 0 && (
+          <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
+            <h2 className="font-bold text-slate-900">Accepted tokens</h2>
+            <div className="mt-3 divide-y divide-blue-100">
+              {acceptedTokens.map((token) => (
+                <div key={token.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div><p className="text-lg font-bold">{token.tokenNumber}</p><p className="text-sm text-slate-600">{token.visitor?.name || "Visitor"}</p></div>
+                  <div className="flex gap-2"><button type="button" onClick={() => handleServeToken(token.id)} disabled={queue?.availability !== "ONLINE" || Boolean(currentToken) || Boolean(processingTokenId)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">SERVICING</button><button type="button" onClick={() => handleDecision(token.id, "reject")} disabled={queue?.availability !== "ONLINE" || Boolean(processingTokenId)} className="rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50">SKIP</button></div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Waiting Queue */}
+        <section className="rounded-3xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-100 p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">
+                  Waiting Queue
+                </h2>
+
+                <p className="mt-1 text-sm text-slate-500">
+                  Tokens currently waiting for service.
+                </p>
+              </div>
+
+              <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-bold text-amber-700">
+                {waitingTokens.length} waiting
+              </span>
+            </div>
+          </div>
+
+          {waitingTokens.length === 0 ? (
+            <div className="p-10 text-center">
+              <p className="text-sm font-medium text-slate-500">
+                No visitors are currently waiting.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {waitingTokens.map((token, index) => (
+                <div
+                  key={token.id}
+                  className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600">
+                      {index + 1}
+                    </div>
+
+                    <div>
+                      <p className="text-lg font-bold text-slate-900">
+                        {token.tokenNumber}
+                      </p>
+
+                      <p className="text-sm text-slate-500">
+                        {token.visitor?.name || "Visitor"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => handleDecision(token.id, "accept")} disabled={queue?.availability !== "ONLINE" || Boolean(processingTokenId)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Accept</button>
+                    <button type="button" onClick={() => handleDecision(token.id, "reject")} disabled={queue?.availability !== "ONLINE" || Boolean(processingTokenId)} className="rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50">Mark skipped</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-3 border-t border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-slate-500">
+              {currentToken
+                ? "Complete the current token before calling the next visitor."
+                : nextToken
+                  ? `Ready to call ${nextToken.tokenNumber}.`
+                  : "No waiting visitors to call."}
+            </p>
+            <button
+              type="button"
+              onClick={() => nextToken && handleServeToken(nextToken.id)}
+              disabled={queue?.availability !== "ONLINE" || !nextToken || Boolean(currentToken) || acceptedTokens.length > 0 || Boolean(processingTokenId)}
+              className="rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {processingTokenId
+                ? "Calling..."
+                : "Next"}
+            </button>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
+          <p className="text-center text-xs leading-5 text-slate-500">
+            Queue data is retrieved from the backend database. Staff
+            actions are validated server-side against the assigned
+            organization and service.
+          </p>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function StaffHistoryPage() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    getStaffHistory().then((result) => { if (active) setData(result); })
+      .catch((loadError) => { if (active) setError(loadError.message || "Unable to load history."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+  return <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6"><div className="mx-auto max-w-6xl"><header className="mb-6 flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-bold uppercase tracking-widest text-blue-700">Staff workspace</p><h1 className="mt-1 text-3xl font-bold">Task History</h1><p className="mt-1 text-sm text-slate-500">{data?.service?.name || "Assigned service"} · {data?.counter?.label || "Assigned counter"}</p></div><div className="flex flex-wrap items-center gap-2">{!loading && data && <><button type="button" onClick={() => downloadStaffHistoryPdf(data)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">Download PDF</button><button type="button" onClick={() => downloadStaffHistoryExcel(data)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">Download Excel</button></>}<Link to="/staff" className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white">Go Back</Link></div></header>{error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}{loading ? <p className="rounded-2xl bg-white p-8 text-center text-slate-500">Loading shift history…</p> : <><section className="mb-5 grid gap-4 sm:grid-cols-3">{[["Completed", data?.metrics?.completed], ["Skipped", data?.metrics?.skipped], ["Average handling", data?.metrics?.averageHandlingMinutes == null ? "—" : `${data.metrics.averageHandlingMinutes} min`]].map(([label, value]) => <article key={label} className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold">{value ?? 0}</p></article>)}</section><section className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><h2 className="border-b border-slate-100 p-5 font-bold">Counter activity</h2>{data?.history?.length ? <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Token</th><th className="px-5 py-3">Visitor</th><th className="px-5 py-3">Result</th><th className="px-5 py-3">Handling</th><th className="px-5 py-3">Issued</th></tr></thead><tbody className="divide-y divide-slate-100">{data.history.map((token) => <tr key={token.id}><td className="px-5 py-4 font-bold text-blue-700">{token.tokenNumber}</td><td className="px-5 py-4">{token.visitorName}</td><td className="px-5 py-4">{token.status === "SKIPPED" ? "SKIPPED" : token.status}</td><td className="px-5 py-4">{token.handlingMinutes == null ? "—" : `${token.handlingMinutes} min`}</td><td className="px-5 py-4 text-xs text-slate-500">{new Date(token.issuedAt).toLocaleString()}</td></tr>)}</tbody></table></div> : <p className="p-10 text-center text-sm text-slate-500">No tokens have been processed at this counter yet.</p>}</section></>}</div></main>;
+}
+
+function StaffProfilePage({ user, onLogout }) {
+  const [queue, setQueue] = useState(null);
+  const [passwords, setPasswords] = useState({ currentPassword: "", newPassword: "" });
+  const [visible, setVisible] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { getStaffQueue().then(setQueue).catch((loadError) => setError(loadError.message || "Unable to load assignment details.")); }, []);
+  const submit = async (event) => {
+    event.preventDefault(); setBusy(true); setError(""); setMessage("");
+    try { const result = await changePassword(passwords.currentPassword, passwords.newPassword); setMessage(result.message); setPasswords({ currentPassword: "", newPassword: "" }); }
+    catch (submitError) { setError(submitError.message || "Unable to update password."); }
+    finally { setBusy(false); }
+  };
+  return <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6"><div className="mx-auto max-w-2xl"><header className="mb-6 flex items-center justify-between gap-3"><div><p className="text-sm font-bold uppercase tracking-widest text-blue-700">Staff workspace</p><h1 className="mt-1 text-3xl font-bold">My Profile</h1></div><Link to="/staff" className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white">Go Back</Link></header>{error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}{message && <p role="status" className="mb-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-700">{message}</p>}<section className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="text-xl font-bold">{user?.name}</h2><p className="mt-1 text-slate-500">{user?.email}</p><dl className="mt-5 space-y-3 text-sm"><div className="flex justify-between gap-3"><dt className="text-slate-500">Sub-organization</dt><dd className="text-right font-semibold">{user?.organization?.name || "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Service</dt><dd className="text-right font-semibold">{queue?.service?.name || "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Service counter</dt><dd className="text-right font-semibold">{queue?.counter?.label || "—"}{queue?.counter?.location ? <span className="block text-xs font-normal text-slate-500">{queue.counter.location}</span> : null}</dd></div></dl></section><form onSubmit={submit} className="mt-5 space-y-4 rounded-2xl border border-slate-200 bg-white p-6"><h2 className="text-lg font-bold">Update password</h2><label className="block text-sm font-semibold">Current password<input required type={visible ? "text" : "password"} value={passwords.currentPassword} onChange={(event) => setPasswords({ ...passwords, currentPassword: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label><label className="block text-sm font-semibold">New password<input required minLength={8} type={visible ? "text" : "password"} value={passwords.newPassword} onChange={(event) => setPasswords({ ...passwords, newPassword: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label><label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={visible} onChange={(event) => setVisible(event.target.checked)} className="accent-blue-600" />Show passwords</label><div className="flex gap-3"><button disabled={busy} className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white">Update password</button><button type="button" onClick={onLogout} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold">Log out</button></div></form></div></main>;
+}
+
+export default StaffPage;

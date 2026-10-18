@@ -1,0 +1,397 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model MainOrganization {
+  id          String             @id @default(uuid())
+  name        String             @unique
+  description String?
+  status      OrganizationStatus @default(ACTIVE)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  organizations Organization[]
+
+  @@index([status])
+}
+
+model Organization {
+  id                 String             @id @default(uuid())
+  mainOrganizationId String?
+  name               String
+  sector             String
+  description        String?
+  location           String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  address            String?
+  contactEmail       String?
+  phone              String?
+  status             OrganizationStatus @default(PENDING)
+  timezone           String             @default("Asia/Kolkata")
+
+  mainOrganization MainOrganization? @relation(fields: [mainOrganizationId], references: [id], onDelete: Restrict)
+  counters         Counter[]
+  queueSessions    QueueSession[]
+  services         Service[]
+  users            User[]
+  adminAssignments OrganizationAdminAssignment[]
+
+  @@index([mainOrganizationId])
+  @@index([sector, status])
+}
+
+model User {
+  id             String     @id @default(uuid())
+  organizationId String?
+  name           String
+  email          String     @unique
+  mobile         String?
+  passwordHash   String
+  role           UserRole   @default(VISITOR)
+  status         UserStatus @default(ACTIVE)
+  availability   StaffAvailability @default(OFFLINE)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  organization        Organization?        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  staffAssignments    StaffService[]
+  tokens              Token[]
+  actedEvents         QueueEvent[]         @relation("EventActor")
+  authSessions        Session[]
+  passwordResetTokens PasswordResetToken[]
+  notifications       Notification[]
+  receivedAdminAssignments OrganizationAdminAssignment[] @relation("AdminAssignee")
+  createdAdminAssignments OrganizationAdminAssignment[] @relation("AdminAssignmentActor")
+  platformAdminCredential PlatformAdminCredential?
+
+  @@index([organizationId, role, status])
+}
+
+model Service {
+  id                   String        @id @default(uuid())
+  organizationId       String
+  name                 String
+  description          String?
+  estimatedWaitMinutes Int?
+  status               ServiceStatus @default(ACTIVE)
+  settings             Json?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  counters         Counter[]
+  queueSessions    QueueSession[]
+  organization     Organization   @relation(fields: [organizationId], references: [id])
+  staffAssignments StaffService[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId, status])
+}
+
+model StaffService {
+  id        String   @id @default(uuid())
+  staffId   String
+  serviceId String
+  counterId String?
+  createdAt DateTime @default(now())
+
+  counter Counter? @relation(fields: [counterId], references: [id])
+  service Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  staff   User     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId, counterId])
+  @@unique([staffId])
+}
+
+model Counter {
+  id             String        @id @default(uuid())
+  organizationId String
+  serviceId      String
+  label          String
+  location       String?
+  status         CounterStatus @default(ACTIVE)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id])
+  service       Service        @relation(fields: [serviceId], references: [id])
+  staffServices StaffService[]
+  tokens        Token[]
+
+  @@unique([serviceId, label])
+  @@index([organizationId, status])
+}
+
+model QueueSession {
+  id             String        @id @default(uuid())
+  organizationId String
+  serviceId      String
+  sessionDate    DateTime      @db.Date
+  status         SessionStatus @default(OPEN)
+  tokenSequence  Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  service      Service      @relation(fields: [serviceId], references: [id])
+  tokens       Token[]
+
+  @@unique([serviceId, sessionDate])
+  @@index([organizationId, serviceId, sessionDate, status])
+}
+
+model Token {
+  id          String      @id @default(uuid())
+  sessionId   String
+  counterId   String?
+  userId      String?
+  tokenNumber String
+  status      TokenStatus @default(WAITING)
+  issuedAt    DateTime    @default(now())
+  calledAt    DateTime?
+  servingAt   DateTime?
+  completedAt DateTime?
+  skippedAt   DateTime?
+  cancelledAt DateTime?
+  updatedAt   DateTime    @updatedAt
+
+  session       QueueSession   @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  counter       Counter?       @relation(fields: [counterId], references: [id], onDelete: SetNull)
+  user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  events        QueueEvent[]
+  notifications Notification[]
+
+  @@unique([sessionId, tokenNumber])
+  @@index([sessionId, status, issuedAt])
+  @@index([userId, issuedAt])
+  @@index([counterId, status, issuedAt])
+}
+
+model QueueEvent {
+  id          String         @id @default(uuid())
+  tokenId     String
+  actorUserId String?
+  eventType   QueueEventType
+  eventTime   DateTime       @default(now())
+  note        String?
+
+  actor User? @relation("EventActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  token Token @relation(fields: [tokenId], references: [id])
+
+  @@index([actorUserId, eventTime])
+  @@index([tokenId, eventTime])
+}
+
+model Session {
+  id         String    @id @default(uuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([userId, expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([userId, expiresAt])
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenId   String?
+  type      String
+  title     String
+  message   String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token Token? @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@index([createdAt])
+}
+
+model OrganizationAdminAssignment {
+  id             String                 @id @default(uuid())
+  organizationId String
+  adminUserId    String?
+  assignedById   String?
+  adminName      String
+  adminEmail     String
+  assignedByName String
+  assignedByEmail String
+  action         AdminAssignmentAction
+  createdAt      DateTime               @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  adminUser    User?        @relation("AdminAssignee", fields: [adminUserId], references: [id], onDelete: SetNull)
+  assignedBy   User?        @relation("AdminAssignmentActor", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([adminUserId, createdAt])
+  @@index([assignedById, createdAt])
+}
+
+model PlatformAdminCredential {
+  id                 String   @id @default(uuid())
+  name               String
+  email              String   @unique
+  masterPasswordHash String
+  userId             String?  @unique
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  accessTickets PlatformAccessTicket[]
+}
+
+model PlatformAccessTicket {
+  tokenHash    String   @id @map("token_hash")
+  credentialId String   @map("credential_id")
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  credential PlatformAdminCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("PlatformAccessTicket")
+}
+
+model CaptchaChallenge {
+  id         String   @id
+  answerHash String   @map("answer_hash")
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("CaptchaChallenge")
+}
+
+model AuditLog {
+  id             String   @id @default(uuid())
+  actorUserId    String?
+  actorName      String?
+  actorEmail     String?
+  organizationId String?
+  action         String
+  entityType     String
+  entityId       String?
+  details        Json?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId, createdAt])
+}
+
+model ApiRateLimit {
+  bucketKey   String   @map("bucket_key")
+  windowStart DateTime @map("window_start") @db.Timestamptz(3)
+  hits        Int      @default(0)
+
+  @@id([bucketKey, windowStart])
+  @@index([windowStart])
+  @@map("ApiRateLimit")
+}
+
+model RealtimeMessage {
+  id        BigInt   @id @default(autoincrement())
+  sourceId  String   @map("source_id")
+  userId    String   @map("user_id")
+  eventName String   @map("event_name")
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("RealtimeMessage")
+}
+
+enum OrganizationStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+}
+
+enum UserRole {
+  VISITOR
+  STAFF
+  ORGANIZATION_ADMIN
+  PLATFORM_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum StaffAvailability {
+  ONLINE
+  OFFLINE
+  BUSY
+}
+
+enum ServiceStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CounterStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum SessionStatus {
+  OPEN
+  CLOSED
+}
+
+enum TokenStatus {
+  WAITING
+  CALLED
+  SERVING
+  COMPLETED
+  SKIPPED
+  CANCELLED
+}
+
+enum QueueEventType {
+  TOKEN_ISSUED
+  CALLED
+  RECALLED
+  SERVING
+  SKIPPED
+  COMPLETED
+  CANCELLED
+  SESSION_OPENED
+  SESSION_CLOSED
+  TOKEN_CANCELLED
+}
+
+enum AdminAssignmentAction {
+  ASSIGNED
+  REPLACED
+}
