@@ -25,22 +25,29 @@ const pages = [
   ["/admin/profile", "My Profile"],
 ];
 
-const defaultSchedule = { days: [1, 2, 3, 4, 5], openTime: "09:00", closeTime: "17:00", queueCutoffTime: "" };
+const defaultSchedule = { days: [1, 2, 3, 4, 5], openTime: "09:00", closeTime: "17:00", queueCutoffTime: "", closedDates: [] };
 const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function scheduleLabel(schedule) {
   if (!schedule) return "Schedule not configured";
   const days = (schedule.days || []).map((day) => dayLabels[day - 1]).filter(Boolean).join(", ");
-  return `${days || "No days"} · ${schedule.openTime || "—"}–${schedule.closeTime || "—"}${schedule.queueCutoffTime ? ` · cutoff ${schedule.queueCutoffTime}` : ""}`;
+  const closedDateCount = schedule.closedDates?.length || 0;
+  return `${days || "No days"} · ${schedule.openTime || "—"}–${schedule.closeTime || "—"}${schedule.queueCutoffTime ? ` · cutoff ${schedule.queueCutoffTime}` : ""}${closedDateCount ? ` · ${closedDateCount} closed date${closedDateCount === 1 ? "" : "s"}` : ""}`;
 }
 
 function ScheduleFields({ schedule, onChange }) {
   const value = schedule || defaultSchedule;
+  const [dateToAdd, setDateToAdd] = useState("");
   const toggleDay = (day) => {
     const days = value.days?.includes(day)
       ? value.days.filter((item) => item !== day)
       : [...(value.days || []), day].sort();
     onChange({ ...value, days });
+  };
+  const addClosedDate = () => {
+    if (!dateToAdd || value.closedDates?.includes(dateToAdd)) return;
+    onChange({ ...value, closedDates: [...(value.closedDates || []), dateToAdd].sort() });
+    setDateToAdd("");
   };
 
   return <fieldset className="rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -52,6 +59,14 @@ function ScheduleFields({ schedule, onChange }) {
       <label className="text-xs font-semibold text-slate-700">Opens<input required type="time" value={value.openTime || ""} onChange={(event) => onChange({ ...value, openTime: event.target.value })} className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-normal" /></label>
       <label className="text-xs font-semibold text-slate-700">Closes<input required type="time" value={value.closeTime || ""} onChange={(event) => onChange({ ...value, closeTime: event.target.value })} className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-normal" /></label>
       <label className="text-xs font-semibold text-slate-700">Queue cutoff <span className="font-normal text-slate-400">optional</span><input type="time" value={value.queueCutoffTime || ""} onChange={(event) => onChange({ ...value, queueCutoffTime: event.target.value })} className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-normal" /></label>
+    </div>
+    <div className="mt-3">
+      <p className="text-xs font-semibold text-slate-700">Closed dates or holidays <span className="font-normal text-slate-400">optional</span></p>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <label className="text-xs text-slate-600"><span className="sr-only">Choose a closed date</span><input type="date" value={dateToAdd} onChange={(event) => setDateToAdd(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm" /></label>
+        <button type="button" disabled={!dateToAdd || value.closedDates?.includes(dateToAdd)} onClick={addClosedDate} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">Add closed date</button>
+      </div>
+      {value.closedDates?.length > 0 && <ul className="mt-2 flex flex-wrap gap-2" aria-label="Scheduled closed dates">{value.closedDates.map((date) => <li key={date} className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1 text-xs font-medium text-rose-800"><time dateTime={date}>{date}</time><button type="button" aria-label={`Remove closed date ${date}`} onClick={() => onChange({ ...value, closedDates: value.closedDates.filter((item) => item !== date) })} className="font-bold text-rose-700 hover:text-rose-900">×</button></li>)}</ul>}
     </div>
   </fieldset>;
 }

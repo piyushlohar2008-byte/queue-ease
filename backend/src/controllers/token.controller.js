@@ -13,6 +13,10 @@ const isValidUUID = (value) =>
     value
   );
 
+const scheduleClosedMessage = (scheduleStatus) => scheduleStatus.code === "CLOSED_DATE"
+  ? `This service is closed on ${scheduleStatus.date}. Please return during operating hours: ${scheduleStatus.hours}.`
+  : `This service is currently closed. Please return during operating hours: ${scheduleStatus.hours}.`;
+
 // POST /api/tokens
 export const createToken = async (req, res) => {
   try {
@@ -68,7 +72,7 @@ export const createToken = async (req, res) => {
         code: serviceSchedule.open ? "NO_ACTIVE_COUNTERS" : serviceSchedule.code,
         message: serviceSchedule.open
           ? "No active counter is configured for this service. Please contact the organization administrator."
-          : `This service is currently closed. Please return during operating hours: ${serviceSchedule.hours}.`,
+          : scheduleClosedMessage(serviceSchedule),
       });
     }
     const viableCounters = activeCounters.filter((counter) => {
@@ -86,13 +90,13 @@ export const createToken = async (req, res) => {
         : getScheduleStatus(getEffectiveSchedule(service.settings, activeCounters[0].id), service.organization.timezone);
       return res.status(409).json({
         code: serviceSchedule.open ? "CLOSED_HOURS" : serviceSchedule.code,
-        message: `This service is currently closed. Please return during operating hours: ${serviceSchedule.hours}.`,
+        message: scheduleClosedMessage(serviceSchedule),
       });
     }
     if (assignedCounterId) {
       const scheduleStatus = getScheduleStatus(getEffectiveSchedule(service.settings, assignedCounterId), service.organization.timezone);
       if (!scheduleStatus.open) {
-        return res.status(409).json({ code: scheduleStatus.code, message: `This service is currently closed. Please return during operating hours: ${scheduleStatus.hours}.` });
+        return res.status(409).json({ code: scheduleStatus.code, message: scheduleClosedMessage(scheduleStatus) });
       }
     }
 
@@ -183,6 +187,7 @@ export const createToken = async (req, res) => {
             await tx.queueEvent.create({
               data: {
                 tokenId: token.id,
+                actorUserId: req.user.id,
                 eventType: "TOKEN_ISSUED",
                 eventTime: new Date(),
                 note: "Token issued through the visitor portal.",
@@ -490,6 +495,7 @@ export const cancelToken = async (
           await tx.queueEvent.create({
             data: {
               tokenId,
+              actorUserId: userId,
               eventType: "TOKEN_CANCELLED",
               eventTime: new Date(),
               note:

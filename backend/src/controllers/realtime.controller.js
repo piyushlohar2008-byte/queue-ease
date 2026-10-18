@@ -1,4 +1,4 @@
-import { addClient } from "../services/realtime.service.js";
+import { addClient, sendClientEvent } from "../services/realtime.service.js";
 
 export const streamQueueUpdates = async (req, res) => {
   const userId = req.user.id;
@@ -16,16 +16,9 @@ export const streamQueueUpdates = async (req, res) => {
     res.flushHeaders();
   }
 
-  // Initial connection event.
-  res.write(
-    `event: CONNECTED\n` +
-    `data: ${JSON.stringify({
-      connected: true,
-    })}\n\n`
-  );
-
   // Register this browser connection.
   const removeClient = addClient(userId, res);
+  sendClientEvent(res, "CONNECTED", { connected: true });
 
   // Clean up when browser closes the connection.
   req.on("close", () => {

@@ -4,6 +4,7 @@ import prisma from "./config/prisma.js";
 import { cleanupRateLimits } from "./middleware/rate-limit.middleware.js";
 import { cleanupRealtimeMessages, startRealtimeBus } from "./services/realtime.service.js";
 import { verifyEmailTransport } from "./config/email.js";
+import { enforceScheduledStaffAvailability } from "./services/staff-presence.service.js";
 
 const PORT = process.env.PORT || 5000;
 
@@ -13,6 +14,13 @@ const startServer = async () => {
     console.log("PostgreSQL connected successfully");
 
     await startRealtimeBus();
+    const refreshScheduledStaffPresence = () => {
+      void enforceScheduledStaffAvailability().catch((error) => {
+        console.error("Scheduled staff availability check failed:", error.message);
+      });
+    };
+    refreshScheduledStaffPresence();
+    setInterval(refreshScheduledStaffPresence, 60 * 1000).unref?.();
     void verifyEmailTransport().then((emailStatus) => {
       if (emailStatus !== "ready") console.warn(`Password recovery email status: ${emailStatus}`);
     });

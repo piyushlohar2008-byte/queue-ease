@@ -2,27 +2,76 @@ import { randomUUID } from "crypto";
 import prisma from "../config/prisma.js";
 
 const clients = new Map();
+const clientStates = new WeakMap();
 const sourceId = randomUUID();
 const seen = new Map();
 const LOOKBACK_MS = 10_000;
+const MAX_PENDING_SSE_EVENTS = 100;
 let lastId = 0n;
 let startedAt = null;
 let pollRunning = false;
 let lastPollErrorAt = 0;
 
-function dispatch(userId, eventName, data) {
+function removeClient(userId, res) {
+  const userClients = clients.get(userId);
+  userClients?.delete(res);
+  if (userClients?.size === 0) clients.delete(userId);
+}
+
+function disconnectSlowClient(res, state) {
+  if (state.closed) return;
+  state.closed = true;
+  state.pending.length = 0;
+  removeClient(state.userId, res);
+  if (!res.destroyed && !res.writableEnded) res.destroy?.();
+}
+
+function flushPending(res, state) {
+  if (state.closed || res.destroyed || res.writableEnded) {
+    disconnectSlowClient(res, state);
+    return;
+  }
+  state.blocked = false;
+  while (state.pending.length) {
+    const payload = state.pending.shift();
+    try {
+      if (!res.write(payload)) {
+        state.blocked = true;
+        return;
+      }
+    } catch {
+      disconnectSlowClient(res, state);
+      return;
+    }
+  }
+}
+
+function writeClientPayload(res, payload) {
+  const state = clientStates.get(res);
+  if (!state || state.closed || res.destroyed || res.writableEnded) return;
+  if (state.blocked) {
+    // Heartbeats do not carry state and may be dropped while a client drains.
+    if (payload.startsWith(":")) return;
+    if (state.pending.length >= MAX_PENDING_SSE_EVENTS) {
+      disconnectSlowClient(res, state);
+      return;
+    }
+    state.pending.push(payload);
+    return;
+  }
+  try {
+    if (!res.write(payload)) state.blocked = true;
+  } catch {
+    disconnectSlowClient(res, state);
+  }
+}
+
+export function dispatch(userId, eventName, data) {
   const userClients = clients.get(userId);
   if (!userClients?.size) return;
 
   const payload = `event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`;
-  for (const client of userClients) {
-    try {
-      client.write(payload);
-    } catch {
-      userClients.delete(client);
-    }
-  }
-  if (userClients.size === 0) clients.delete(userId);
+  for (const client of [...userClients]) writeClientPayload(client, payload);
 }
 
 /** Register a local SSE connection. */
@@ -30,10 +79,21 @@ export function addClient(userId, res) {
   if (!clients.has(userId)) clients.set(userId, new Set());
   const userClients = clients.get(userId);
   userClients.add(res);
+  const state = { userId, blocked: false, closed: false, pending: [] };
+  clientStates.set(res, state);
+  res.on?.("drain", () => flushPending(res, state));
+  res.on?.("close", () => disconnectSlowClient(res, state));
+  res.on?.("error", () => disconnectSlowClient(res, state));
   return () => {
-    userClients.delete(res);
-    if (userClients.size === 0) clients.delete(userId);
+    state.closed = true;
+    state.pending.length = 0;
+    removeClient(userId, res);
   };
+}
+
+/** Write the initial SSE event through the same bounded backpressure path. */
+export function sendClientEvent(res, eventName, data = {}) {
+  writeClientPayload(res, `event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
 /** Persist an event so every API process can deliver it to its local clients. */
@@ -99,7 +159,7 @@ export async function startRealtimeBus() {
   const heartbeatTimer = setInterval(() => {
     for (const userClients of clients.values()) {
       for (const client of userClients) {
-        try { client.write(": heartbeat\n\n"); } catch { userClients.delete(client); }
+        writeClientPayload(client, ": heartbeat\n\n");
       }
     }
     for (const [userId, userClients] of clients) if (userClients.size === 0) clients.delete(userId);

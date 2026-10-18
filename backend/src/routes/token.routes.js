@@ -8,6 +8,7 @@ import {
 
 import {
   authenticateToken,
+  authorizeRoles,
 } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
@@ -21,6 +22,7 @@ const router = express.Router();
 router.post(
   "/",
   authenticateToken,
+  authorizeRoles("VISITOR"),
   createToken
 );
 
@@ -29,6 +31,7 @@ router.post(
 router.get(
   "/my",
   authenticateToken,
+  authorizeRoles("VISITOR"),
   getMyTokens
 );
 
@@ -37,6 +40,7 @@ router.get(
 router.delete(
   "/:tokenId",
   authenticateToken,
+  authorizeRoles("VISITOR"),
   cancelToken
 );
 

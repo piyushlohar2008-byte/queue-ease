@@ -79,3 +79,8 @@ npx prisma migrate deploy
 - `backend/src/controllers`: API behavior and authorization checks
 - `backend/src/routes`: HTTP route definitions
 - `backend/prisma`: database schema, migrations, and sample seed data
+## Operating schedules
+
+Organization administrators configure operating weekdays, opening and closing times, an optional daily queue cutoff, and optional closed calendar dates for each service or counter. Token creation checks the saved schedule on the server using the organization's IANA time zone, so schedule edits and closed dates take effect without a restart. Scheduled staff availability is reconciled at backend startup and about once per minute; staff are automatically marked Offline when their assigned schedule is closed.
+
+Visitor token endpoints require the Visitor role. Staff queue actions use separate authenticated routes and are scoped to the staff member's assignment.
