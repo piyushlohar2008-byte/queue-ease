@@ -15,6 +15,23 @@ import platformAccessRoutes from "./routes/platform-access.routes.js";
 
 const app = express();
 
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-DNS-Prefetch-Control", "off");
+  res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
+  res.setHeader("X-XSS-Protection", "0");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+  res.setHeader("Origin-Agent-Cluster", "?1");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+  if (process.env.NODE_ENV === "production" && req.secure) {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  next();
+});
+
 if (process.env.TRUST_PROXY) {
   const trustProxy = /^\d+$/.test(process.env.TRUST_PROXY)
     ? Number(process.env.TRUST_PROXY)
@@ -29,7 +46,14 @@ app.use(
   })
 );
 
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
+app.use((req, res, next) => {
+  if (req.body === undefined) req.body = {};
+  if (req.body === null || typeof req.body !== "object" || Array.isArray(req.body)) {
+    return res.status(400).json({ success: false, message: "Request body must be a JSON object." });
+  }
+  return next();
+});
 app.use(cookieParser());
 
 app.get("/", (req, res) => {
@@ -52,5 +76,31 @@ app.use(
 app.use("/api/platform-admin", platformAdminRoutes);
 app.use("/api/platform-access", platformAccessRoutes);
 app.use("/api/admin", adminRoutes);
+
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: "The requested endpoint was not found.",
+  });
+});
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+
+  const statusCode = Number.isInteger(error.statusCode)
+    ? error.statusCode
+    : Number.isInteger(error.status)
+      ? error.status
+      : 500;
+  const message = statusCode < 500
+    ? error.message || "The request could not be processed."
+    : "An unexpected server error occurred.";
+
+  if (statusCode >= 500) {
+    console.error("Unhandled request error:", error);
+  }
+
+  return res.status(statusCode).json({ success: false, message });
+});
 
 export default app;

@@ -13,7 +13,7 @@ import {
 } from "../services/api";
 import useQueueRealtime from "../hooks/useQueueRealtime";
 
-function VisitorPage({ tokens, setTokens }) {
+function VisitorPage() {
   // =========================================================
   // MAIN ORGANIZATION
   // =========================================================
@@ -83,7 +83,6 @@ function VisitorPage({ tokens, setTokens }) {
         const liveToken = activeTokens.find((token) => token.id === tokenId);
         if (!liveToken) return;
         setGeneratedToken((previous) => previous?.id === tokenId ? { ...previous, ...liveToken } : previous);
-        setTokens((previous) => (previous || []).map((token) => token.id === tokenId ? { ...token, ...liveToken } : token));
       } catch {
         // Keep the last known estimate while the live stream recovers.
       } finally {
@@ -96,7 +95,7 @@ function VisitorPage({ tokens, setTokens }) {
       active = false;
       window.clearInterval(fallback);
     };
-  }, [generatedToken?.id, setTokens]);
+  }, [generatedToken?.id]);
 
   useQueueRealtime(() => {
     const tokenId = generatedToken?.id;
@@ -105,7 +104,6 @@ function VisitorPage({ tokens, setTokens }) {
       const liveToken = activeTokens.find((token) => token.id === tokenId);
       if (!liveToken) return;
       setGeneratedToken((previous) => previous?.id === tokenId ? { ...previous, ...liveToken } : previous);
-      setTokens((previous) => (previous || []).map((token) => token.id === tokenId ? { ...token, ...liveToken } : token));
     }).catch(() => {});
   });
 
@@ -335,9 +333,7 @@ function VisitorPage({ tokens, setTokens }) {
   // CURRENT GENERATED TOKEN
   // =========================================================
 
-  const currentGeneratedToken =
-    tokens?.find((token) => token.id === generatedToken?.id) ||
-    generatedToken;
+  const currentGeneratedToken = generatedToken;
 
   // =========================================================
   // SELECT MAIN ORGANIZATION
@@ -480,11 +476,6 @@ function VisitorPage({ tokens, setTokens }) {
           serverToken.createdAt ||
           new Date().toISOString(),
       };
-
-      setTokens((previousTokens) => [
-        ...(previousTokens || []),
-        token,
-      ]);
 
       setGeneratedToken(token);
     } catch (error) {

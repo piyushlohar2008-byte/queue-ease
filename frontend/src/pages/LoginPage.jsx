@@ -477,7 +477,7 @@ function LoginPage({ onAuthSuccess }) {
 
                 {isRegister && (
                   <p className="mt-2 text-xs text-slate-500">
-                    Use at least 8 characters for your password.
+                    Use at least 8 characters. Passwords are limited to 72 bytes.
                   </p>
                 )}
               </div>

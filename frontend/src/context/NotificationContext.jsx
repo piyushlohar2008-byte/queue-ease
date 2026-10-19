@@ -27,11 +27,15 @@ export function NotificationProvider({
   const [isLoading, setIsLoading] = useState(false);
 
   const eventSourceRef = useRef(null);
+  const queueUpdateListenersRef = useRef(new Set());
+  const notificationIdsRef = useRef(new Set());
+  const notificationRequestRef = useRef(0);
   const reconnectTimerRef = useRef(null);
   const reconnectAttemptRef = useRef(0);
   const connectRealtimeRef = useRef(null);
 
   const audioContextRef = useRef(null);
+  const isVisitor = String(user?.role || "").toUpperCase() === "VISITOR";
 
   // ------------------------------------------------------------
   // LOAD NOTIFICATIONS FROM DATABASE
@@ -39,9 +43,12 @@ export function NotificationProvider({
 
   const loadNotifications = useCallback(
     async () => {
-      if (!user) {
+      const requestId = ++notificationRequestRef.current;
+      if (!user || !isVisitor) {
         setNotifications([]);
         setUnreadCount(0);
+        notificationIdsRef.current.clear();
+        setIsLoading(false);
         return;
       }
 
@@ -49,6 +56,7 @@ export function NotificationProvider({
         setIsLoading(true);
 
         const data = await getNotifications();
+        if (requestId !== notificationRequestRef.current) return;
 
         const loadedNotifications =
           Array.isArray(data?.notifications)
@@ -61,6 +69,9 @@ export function NotificationProvider({
             MAX_NOTIFICATIONS
           )
         );
+        notificationIdsRef.current = new Set(
+          loadedNotifications.slice(0, MAX_NOTIFICATIONS).map((item) => item.id).filter(Boolean)
+        );
 
         setUnreadCount(
           Number.isFinite(data?.unreadCount)
@@ -68,15 +79,16 @@ export function NotificationProvider({
             : 0
         );
       } catch (error) {
+        if (requestId !== notificationRequestRef.current) return;
         console.error(
           "Load notifications error:",
           error
         );
       } finally {
-        setIsLoading(false);
+        if (requestId === notificationRequestRef.current) setIsLoading(false);
       }
     },
-    [user]
+    [isVisitor, user]
   );
 
   // ------------------------------------------------------------
@@ -270,6 +282,16 @@ export function NotificationProvider({
         return;
       }
 
+      if (notification.id && notificationIdsRef.current.has(notification.id)) {
+        return;
+      }
+      if (notification.id) {
+        notificationIdsRef.current.add(notification.id);
+        while (notificationIdsRef.current.size > MAX_NOTIFICATIONS) {
+          notificationIdsRef.current.delete(notificationIdsRef.current.values().next().value);
+        }
+      }
+
       setNotifications((previous) => {
         const alreadyExists =
           previous.some(
@@ -302,6 +324,22 @@ export function NotificationProvider({
       showBrowserNotification,
     ]
   );
+
+  const subscribeQueueUpdates = useCallback((listener) => {
+    if (typeof listener !== "function") return () => {};
+    queueUpdateListenersRef.current.add(listener);
+    return () => queueUpdateListenersRef.current.delete(listener);
+  }, []);
+
+  const notifyQueueUpdateListeners = useCallback((event) => {
+    for (const listener of queueUpdateListenersRef.current) {
+      try {
+        listener(event);
+      } catch (error) {
+        console.error("Queue update listener error:", error);
+      }
+    }
+  }, []);
 
   // ------------------------------------------------------------
   // SSE CONNECTION
@@ -393,13 +431,7 @@ export function NotificationProvider({
 
       eventSource.addEventListener(
         "QUEUE_UPDATED",
-        () => {
-          // QueueDashboard already handles
-          // its own database refresh.
-          //
-          // We intentionally do not modify
-          // QueueDashboard here.
-        }
+        notifyQueueUpdateListeners
       );
 
       eventSource.onerror = () => {
@@ -449,6 +481,7 @@ export function NotificationProvider({
   }, [
     user,
     addNotification,
+    notifyQueueUpdateListeners,
   ]);
 
   useEffect(() => {
@@ -543,6 +576,7 @@ export function NotificationProvider({
       const resetTimer = setTimeout(() => {
         setNotifications([]);
         setUnreadCount(0);
+        notificationIdsRef.current.clear();
       }, 0);
 
       if (eventSourceRef.current) {
@@ -554,14 +588,24 @@ export function NotificationProvider({
     }
 
     let active = true;
-    queueMicrotask(() => {
-      if (active) void loadNotifications();
-    });
+    if (isVisitor) {
+      queueMicrotask(() => {
+        if (active) void loadNotifications();
+      });
+    } else {
+      queueMicrotask(() => {
+        if (!active) return;
+        setNotifications([]);
+        setUnreadCount(0);
+        notificationIdsRef.current.clear();
+      });
+    }
 
     connectRealtime();
 
     return () => {
       active = false;
+      notificationRequestRef.current += 1;
       if (
         reconnectTimerRef.current
       ) {
@@ -581,6 +625,7 @@ export function NotificationProvider({
     };
   }, [
     user,
+    isVisitor,
     loadNotifications,
     connectRealtime,
   ]);
@@ -620,6 +665,7 @@ export function NotificationProvider({
     requestBrowserNotificationPermission,
 
     playNotificationSound,
+    subscribeQueueUpdates,
   };
 
   return (

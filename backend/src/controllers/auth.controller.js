@@ -9,6 +9,11 @@ import { publishQueueUpdate } from "../services/queue-update.service.js";
 
 const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
 const COOKIE_NAME = "dqms_session";
+const isValidEmail = (value) =>
+  typeof value === "string" &&
+  value.length <= 254 &&
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+const exceedsBcryptInputLimit = (value) => Buffer.byteLength(value, "utf8") > 72;
 
 const hashSessionToken = (token) =>
   createHash("sha256").update(token).digest("hex");
@@ -54,20 +59,6 @@ const publicUser = (user) => ({
 export const register = async (req, res) => {
   try {
     const { name, email, mobile, password, challengeId, captchaAnswer } = req.body;
-    const challengeIdIsValid = typeof challengeId === "string" && challengeId.length <= 128;
-    const answerHash = typeof captchaAnswer === "string"
-      ? hashSessionToken(captchaAnswer.trim().toUpperCase())
-      : "";
-    const challenge = challengeIdIsValid
-      ? await prisma.captchaChallenge.deleteMany({
-        where: { id: challengeId, answerHash, expiresAt: { gt: new Date() } },
-      })
-      : { count: 0 };
-    if (!challenge.count) {
-      if (challengeIdIsValid) await prisma.captchaChallenge.deleteMany({ where: { id: challengeId } });
-      return res.status(400).json({ success: false, code: "CAPTCHA_INVALID", message: "Complete the security check and try again." });
-    }
-
     if (
       typeof name !== "string" ||
       !name.trim() ||
@@ -81,11 +72,35 @@ export const register = async (req, res) => {
       });
     }
 
-    if (typeof password !== "string" || password.length < 8) {
+    if (name.trim().length > 100) {
+      return res.status(400).json({ success: false, message: "Name must be 100 characters or fewer." });
+    }
+    if (!isValidEmail(email.trim())) {
+      return res.status(400).json({ success: false, message: "Enter a valid email address." });
+    }
+    if (mobile != null && (typeof mobile !== "string" || mobile.trim().length > 32)) {
+      return res.status(400).json({ success: false, message: "Mobile number must be 32 characters or fewer." });
+    }
+
+    if (typeof password !== "string" || password.length < 8 || exceedsBcryptInputLimit(password)) {
       return res.status(400).json({
         success: false,
-        message: "Password must be at least 8 characters long.",
+        message: "Password must be at least 8 characters and no more than 72 bytes.",
       });
+    }
+
+    const challengeIdIsValid = typeof challengeId === "string" && challengeId.length <= 128;
+    const answerHash = typeof captchaAnswer === "string"
+      ? hashSessionToken(captchaAnswer.trim().toUpperCase())
+      : "";
+    const challenge = challengeIdIsValid
+      ? await prisma.captchaChallenge.deleteMany({
+        where: { id: challengeId, answerHash, expiresAt: { gt: new Date() } },
+      })
+      : { count: 0 };
+    if (!challenge.count) {
+      if (challengeIdIsValid) await prisma.captchaChallenge.deleteMany({ where: { id: challengeId } });
+      return res.status(400).json({ success: false, code: "CAPTCHA_INVALID", message: "Complete the security check and try again." });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -179,6 +194,10 @@ export const login = async (req, res) => {
         code: "MISSING_CREDENTIALS",
         message: "Email and password are required.",
       });
+    }
+
+    if (!isValidEmail(email.trim())) {
+      return res.status(400).json({ success: false, code: "INVALID_EMAIL", message: "Enter a valid email address." });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -399,8 +418,8 @@ export const deleteAccount = async (req, res) => {
 export const changePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
-    if (typeof currentPassword !== "string" || !currentPassword || typeof newPassword !== "string" || newPassword.length < 8) {
-      return res.status(400).json({ success: false, message: "Enter your current password and a new password of at least 8 characters." });
+    if (typeof currentPassword !== "string" || !currentPassword || typeof newPassword !== "string" || newPassword.length < 8 || exceedsBcryptInputLimit(newPassword)) {
+      return res.status(400).json({ success: false, message: "Enter your current password and a new password of at least 8 characters and no more than 72 bytes." });
     }
 
     const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { passwordHash: true } });
@@ -437,10 +456,10 @@ export const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
 
-    if (typeof email !== "string" || !email.trim()) {
+    if (typeof email !== "string" || !isValidEmail(email.trim())) {
       return res.status(400).json({
         success: false,
-        message: "Please enter your email address.",
+        message: "Please enter a valid email address.",
       });
     }
 
@@ -525,10 +544,10 @@ export const resetPassword = async (req, res) => {
       });
     }
 
-    if (password.length < 8) {
+    if (password.length < 8 || exceedsBcryptInputLimit(password)) {
       return res.status(400).json({
         success: false,
-        message: "Password must be at least 8 characters long.",
+        message: "Password must be at least 8 characters and no more than 72 bytes.",
       });
     }
 

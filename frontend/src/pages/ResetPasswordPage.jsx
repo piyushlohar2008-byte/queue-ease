@@ -26,8 +26,8 @@ export default function ResetPasswordPage() {
       return;
     }
 
-    if (password.length < 8) {
-      setMessage("Password must be at least 8 characters long.");
+    if (password.length < 8 || new TextEncoder().encode(password).length > 72) {
+      setMessage("Password must be at least 8 characters and no more than 72 bytes.");
       setMessageType("error");
       return;
     }
@@ -137,6 +137,7 @@ export default function ResetPasswordPage() {
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 pr-12 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                   placeholder="Enter new password"
                 />
+                <p className="mt-2 text-xs text-slate-500">Use at least 8 characters. Passwords are limited to 72 bytes.</p>
 
                 <button
                   type="button"

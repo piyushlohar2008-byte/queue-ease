@@ -10,6 +10,7 @@ import {
   authenticateToken,
   authorizeRoles,
 } from "../middleware/auth.middleware.js";
+import { rateLimit } from "../middleware/rate-limit.middleware.js";
 
 const router = express.Router();
 
@@ -23,6 +24,13 @@ router.post(
   "/",
   authenticateToken,
   authorizeRoles("VISITOR"),
+  rateLimit({
+    name: "visitor-token-create",
+    limit: 30,
+    windowMs: 60 * 60 * 1000,
+    key: (req) => req.user.id,
+    message: "Too many token requests. Please wait before trying again.",
+  }),
   createToken
 );
 

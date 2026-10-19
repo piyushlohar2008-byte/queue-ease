@@ -9,7 +9,8 @@ QueueEase is a multi-organization queue management application. Visitors choose 
 - Data: PostgreSQL through Prisma
 - Realtime updates: Server-sent events
 - Shared realtime delivery: PostgreSQL-backed event relay (about one-second cross-process polling)
-- Sensitive endpoint throttling: PostgreSQL-backed fixed-window rate limits shared by API processes
+- Sensitive endpoint throttling: PostgreSQL-backed fixed-window rate limits shared by API processes, including visitor token generation
+- API hardening: explicit CORS origin, bounded JSON request bodies, security response headers, and JSON error responses
 - Authentication: database-backed HttpOnly cookie sessions
 
 ## Local setup

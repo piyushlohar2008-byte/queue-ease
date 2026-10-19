@@ -2,12 +2,13 @@ import { createHash } from "crypto";
 import prisma from "../config/prisma.js";
 
 /** Shared PostgreSQL-backed fixed-window limiter (safe across API processes). */
-export const rateLimit = ({ name, limit, windowMs, message }) => async (req, res, next) => {
+export const rateLimit = ({ name, limit, windowMs, message, key }) => async (req, res, next) => {
   const now = Date.now();
   const windowStart = new Date(Math.floor(now / windowMs) * windowMs);
-  // Hash the network address so rate-limit records do not retain raw IPs.
-  const addressHash = createHash("sha256").update(req.ip || "unknown").digest("hex");
-  const bucketKey = `${name}:${addressHash}`;
+  // Hash the selected identity so rate-limit records do not retain raw IPs or user IDs.
+  const identity = String(key ? key(req) : req.ip || "unknown");
+  const identityHash = createHash("sha256").update(identity).digest("hex");
+  const bucketKey = `${name}:${identityHash}`;
 
   try {
     const [bucket] = await prisma.$queryRaw`

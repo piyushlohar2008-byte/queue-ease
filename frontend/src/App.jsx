@@ -33,25 +33,6 @@ import {
   logoutUser,
 } from "./services/auth";
 
-const TOKEN_STORAGE_KEY = "dqms_demo_tokens";
-
-function loadTokens() {
-  try {
-    const savedTokens = localStorage.getItem(
-      TOKEN_STORAGE_KEY
-    );
-
-    return savedTokens ? JSON.parse(savedTokens) : [];
-  } catch (error) {
-    console.error(
-      "Unable to load saved tokens:",
-      error
-    );
-
-    return [];
-  }
-}
-
 function normalizeRole(role) {
   const normalizedRole = String(role || "").toLowerCase();
 
@@ -63,7 +44,7 @@ function normalizeRole(role) {
     admin: "admin",
   };
 
-  return roleMap[normalizedRole] || "visitor";
+  return roleMap[normalizedRole] || "";
 }
 
 function getHomePath(role) {
@@ -77,7 +58,7 @@ function getHomePath(role) {
 
   return (
     paths[normalizeRole(role)] ||
-    "/visitor"
+    "/profile"
   );
 }
 
@@ -108,6 +89,10 @@ function ProtectedRoute({
         state={{ from: location }}
       />
     );
+  }
+
+  if (!normalizeRole(user.role)) {
+    return <Navigate to="/profile" replace />;
   }
 
   if (
@@ -156,10 +141,6 @@ function PlaceholderPage({
 }
 
 function App() {
-  const [tokens, setTokens] = useState(
-    loadTokens
-  );
-
   const [user, setUser] = useState(
     getCurrentUser
   );
@@ -215,37 +196,9 @@ function App() {
   }, []);
 
   /*
-   * Keep the existing local token state
-   * synchronized for now.
+   * Synchronize authentication changes within this tab.
    */
   useEffect(() => {
-    try {
-      localStorage.setItem(
-        TOKEN_STORAGE_KEY,
-        JSON.stringify(tokens)
-      );
-    } catch (error) {
-      console.error(
-        "Unable to save tokens:",
-        error
-      );
-    }
-  }, [tokens]);
-
-  /*
-   * Synchronize token changes across
-   * browser tabs and authentication changes
-   * within this tab.
-   */
-  useEffect(() => {
-    const syncStorage = (event) => {
-      if (
-        event.key === TOKEN_STORAGE_KEY
-      ) {
-        setTokens(loadTokens());
-      }
-    };
-
     const syncAuth = (event) => {
       if (
         event.detail &&
@@ -273,21 +226,11 @@ function App() {
     };
 
     window.addEventListener(
-      "storage",
-      syncStorage
-    );
-
-    window.addEventListener(
       "dqms-auth-change",
       syncAuth
     );
 
     return () => {
-      window.removeEventListener(
-        "storage",
-        syncStorage
-      );
-
       window.removeEventListener(
         "dqms-auth-change",
         syncAuth
@@ -359,10 +302,8 @@ function App() {
     );
   }
 
-  const notificationsEnabled = normalizeRole(user?.role) === "visitor";
-
   return (
-    <NotificationProvider user={notificationsEnabled ? user : null}>
+    <NotificationProvider user={user}>
 
       {/* 
         Notification bell is rendered only
@@ -374,7 +315,7 @@ function App() {
         /reset-password    -> hidden
         authenticated user -> visible
       */}
-      {user && notificationsEnabled && <NotificationBell />}
+      {user && normalizeRole(user.role) === "visitor" && <NotificationBell />}
 
       <Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center px-4 text-sm font-medium text-slate-600" role="status">Loading QueueEase…</div>}>
       <Routes>
@@ -403,10 +344,7 @@ function App() {
               user={user}
               allowedRoles={["visitor"]}
             >
-              <VisitorPage
-                tokens={tokens}
-                setTokens={setTokens}
-              />
+              <VisitorPage />
             </ProtectedRoute>
           }
         />
@@ -421,10 +359,7 @@ function App() {
               user={user}
               allowedRoles={["visitor"]}
             >
-              <MyTokensPage
-                tokens={tokens}
-                setTokens={setTokens}
-              />
+              <MyTokensPage />
             </ProtectedRoute>
           }
         />
