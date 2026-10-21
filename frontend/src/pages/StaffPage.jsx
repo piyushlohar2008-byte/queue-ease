@@ -14,10 +14,11 @@ import {
 import { downloadStaffHistoryExcel, downloadStaffHistoryPdf } from "../services/staff-report-export";
 import useQueueRealtime from "../hooks/useQueueRealtime";
 import { formatStoredDateTime } from "../utils/dateTime";
+import { Button } from "../components/ui";
 
 const EMPTY_TOKENS = [];
 
-function StaffPage({ user, onLogout }) {
+function StaffPage({ user }) {
   const location = useLocation();
   const [queue, setQueue] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -210,11 +211,11 @@ function StaffPage({ user, onLogout }) {
   };
 
   if (location.pathname.endsWith("/history")) return <StaffHistoryPage />;
-  if (location.pathname.endsWith("/profile")) return <StaffProfilePage user={user} onLogout={onLogout} />;
+  if (location.pathname.endsWith("/profile")) return <StaffProfilePage user={user} />;
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
+      <main id="main-content" className="min-h-screen bg-canvas px-4 py-8 sm:px-6">
         <div className="mx-auto max-w-7xl">
           <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
             <p className="text-sm font-medium text-slate-600">
@@ -227,22 +228,23 @@ function StaffPage({ user, onLogout }) {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
+    <main id="main-content" className="min-h-screen bg-canvas px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-7xl space-y-7">
 
         {/* Header */}
         <section className="space-y-5">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative isolate flex flex-col gap-4 overflow-hidden rounded-[1.6rem] bg-gradient-to-r from-[#121f55] via-[#1a378f] to-[#2858f2] p-5 text-white shadow-xl shadow-blue-950/10 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-24 -z-10 size-64 rounded-full bg-cyan-300/20 blur-3xl" />
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-100">
                 Staff Workspace
               </p>
 
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
+              <h1 className="mt-2 text-3xl font-black tracking-tight text-white sm:text-4xl">
                 Queue Operations
               </h1>
 
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">
                 Manage the queue for your assigned service. Your service
                 assignment is enforced by the backend.
               </p>
@@ -259,7 +261,7 @@ function StaffPage({ user, onLogout }) {
             </div>
           </div>
 
-          <div className="hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm sm:flex">
+          <div className="hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm sm:flex min-[1200px]:hidden">
             <nav aria-label="Staff pages" className="flex flex-wrap items-center gap-2">
               <Link to="/staff" className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${location.pathname === "/staff" ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}>Home</Link>
               <Link to="/staff/history" className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${location.pathname.endsWith("/history") ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}>History</Link>
@@ -381,7 +383,7 @@ function StaffPage({ user, onLogout }) {
         </section>
 
         {/* Next Token */}
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="rounded-panel border border-brand-500/30 bg-gradient-to-br from-surface to-brand-50 p-6 shadow-panel sm:p-7">
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div>
               <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">
@@ -415,13 +417,14 @@ function StaffPage({ user, onLogout }) {
         </section>
 
         {acceptedTokens.length > 0 && (
-          <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
-            <h2 className="font-bold text-slate-900">Accepted tokens</h2>
+          <section className="rounded-panel border border-brand-500/30 bg-brand-50/70 p-5 shadow-panel sm:p-6">
+            <h2 className="text-lg font-bold text-slate-900">Ready to serve</h2>
+            <p className="mt-1 text-sm text-slate-600">The next token is accepted automatically in queue order. Start serving when ready.</p>
             <div className="mt-3 divide-y divide-blue-100">
               {acceptedTokens.map((token) => (
                 <div key={token.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div><p className="text-lg font-bold">{token.tokenNumber}</p><p className="text-sm text-slate-600">{token.visitor?.name || "Visitor"}</p></div>
-                  <div className="flex gap-2"><button type="button" onClick={() => handleServeToken(token.id)} disabled={queue?.availability !== "ONLINE" || Boolean(currentToken) || Boolean(processingTokenId)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">SERVICING</button><button type="button" onClick={() => handleDecision(token.id, "reject")} disabled={queue?.availability !== "ONLINE" || Boolean(processingTokenId)} className="rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50">SKIP</button></div>
+                  <div className="flex flex-col gap-2 sm:flex-row"><Button onClick={() => handleServeToken(token.id)} disabled={queue?.availability !== "ONLINE" || Boolean(currentToken) || Boolean(processingTokenId)}>{processingTokenId === token.id ? "Starting…" : "Start serving"}</Button><Button variant="danger" onClick={() => handleDecision(token.id, "reject")} disabled={queue?.availability !== "ONLINE" || Boolean(processingTokenId)}>Skip token</Button></div>
                 </div>
               ))}
             </div>
@@ -477,8 +480,8 @@ function StaffPage({ user, onLogout }) {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => handleDecision(token.id, "accept")} disabled={queue?.availability !== "ONLINE" || Boolean(currentToken) || acceptedTokens.length > 0 || index > 0 || Boolean(processingTokenId)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{processingTokenId === token.id ? "Accepting..." : "Accept"}</button>
-                    <button type="button" onClick={() => handleDecision(token.id, "reject")} disabled={queue?.availability !== "ONLINE" || Boolean(processingTokenId)} className="rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50">Mark skipped</button>
+                    <Button onClick={() => handleDecision(token.id, "accept")} disabled={queue?.availability !== "ONLINE" || Boolean(currentToken) || acceptedTokens.length > 0 || index > 0 || Boolean(processingTokenId)}>{processingTokenId === token.id ? "Accepting…" : "Accept"}</Button>
+                    <Button variant="danger" onClick={() => handleDecision(token.id, "reject")} disabled={queue?.availability !== "ONLINE" || Boolean(processingTokenId)}>Skip token</Button>
                   </div>
                 </div>
               ))}
@@ -565,7 +568,7 @@ function StaffHistoryPage() {
     : monthOptions.find((month) => month.value === selectedPeriod)?.label || selectedPeriod;
   const exportData = data ? { ...data, periodLabel } : null;
 
-  return <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
+  return <main id="main-content" className="min-h-screen bg-canvas px-4 py-8 sm:px-6">
     <div className="mx-auto max-w-7xl">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -603,7 +606,7 @@ function StaffHistoryPage() {
   </main>;
 }
 
-function StaffProfilePage({ user, onLogout }) {
+function StaffProfilePage({ user }) {
   const [queue, setQueue] = useState(null);
   const [passwords, setPasswords] = useState({ currentPassword: "", newPassword: "" });
   const [visible, setVisible] = useState(false);
@@ -617,7 +620,38 @@ function StaffProfilePage({ user, onLogout }) {
     catch (submitError) { setError(submitError.message || "Unable to update password."); }
     finally { setBusy(false); }
   };
-  return <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6"><div className="mx-auto max-w-2xl"><header className="mb-6 flex items-center justify-between gap-3"><div><p className="text-sm font-bold uppercase tracking-widest text-blue-700">Staff workspace</p><h1 className="mt-1 text-3xl font-bold">My Profile</h1></div><Link to="/staff" className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white">Go Back</Link></header>{error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}{message && <p role="status" className="mb-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-700">{message}</p>}<section className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="text-xl font-bold">{user?.name}</h2><p className="mt-1 text-slate-500">{user?.email}</p><dl className="mt-5 space-y-3 text-sm"><div className="flex justify-between gap-3"><dt className="text-slate-500">Sub-organization</dt><dd className="text-right font-semibold">{user?.organization?.name || "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Service</dt><dd className="text-right font-semibold">{queue?.service?.name || "—"}</dd></div><div className="flex justify-between gap-3"><dt className="text-slate-500">Service counter</dt><dd className="text-right font-semibold">{queue?.counter?.label || "—"}{queue?.counter?.location ? <span className="block text-xs font-normal text-slate-500">{queue.counter.location}</span> : null}</dd></div></dl></section><form onSubmit={submit} className="mt-5 space-y-4 rounded-2xl border border-slate-200 bg-white p-6"><h2 className="text-lg font-bold">Update password</h2><label className="block text-sm font-semibold">Current password<input required type={visible ? "text" : "password"} value={passwords.currentPassword} onChange={(event) => setPasswords({ ...passwords, currentPassword: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label><label className="block text-sm font-semibold">New password<input required minLength={8} type={visible ? "text" : "password"} value={passwords.newPassword} onChange={(event) => setPasswords({ ...passwords, newPassword: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label><label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={visible} onChange={(event) => setVisible(event.target.checked)} className="accent-blue-600" />Show passwords</label><div className="flex gap-3"><button disabled={busy} className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white">Update password</button><button type="button" onClick={onLogout} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold">Log out</button></div></form></div></main>;
+  return (
+    <main id="main-content" className="min-h-screen bg-canvas px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-3xl space-y-5">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[.18em] text-blue-700">Staff workspace</p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight">My profile</h1>
+            <p className="mt-1 text-sm text-slate-600">Review your assignment and keep your account secure.</p>
+          </div>
+          <Link to="/staff" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50">← Go back</Link>
+        </header>
+        {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
+        {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">{message}</p>}
+        <section className="rounded-panel border border-line bg-surface p-6 shadow-panel sm:p-7">
+          <h2 className="text-xl font-bold">{user?.name}</h2>
+          <p className="mt-1 text-sm text-slate-500">{user?.email}</p>
+          <dl className="mt-5 divide-y divide-slate-100 text-sm">
+            <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row"><dt className="text-slate-500">Sub-organization</dt><dd className="font-semibold sm:text-right">{user?.organization?.name || "—"}</dd></div>
+            <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row"><dt className="text-slate-500">Service</dt><dd className="font-semibold sm:text-right">{queue?.service?.name || "—"}</dd></div>
+            <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row"><dt className="text-slate-500">Service counter</dt><dd className="font-semibold sm:text-right">{queue?.counter?.label || "—"}{queue?.counter?.location ? <span className="block text-xs font-normal text-slate-500">{queue.counter.location}</span> : null}</dd></div>
+          </dl>
+        </section>
+        <form onSubmit={submit} className="space-y-4 rounded-panel border border-line bg-surface p-6 shadow-panel sm:p-7">
+          <div><h2 className="text-lg font-bold">Update password</h2><p className="mt-1 text-sm text-slate-500">Choose a password with at least 8 characters.</p></div>
+          <label className="block text-sm font-semibold">Current password<input required autoComplete="current-password" type={visible ? "text" : "password"} value={passwords.currentPassword} onChange={(event) => setPasswords({ ...passwords, currentPassword: event.target.value })} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-normal" /></label>
+          <label className="block text-sm font-semibold">New password<input required autoComplete="new-password" minLength={8} type={visible ? "text" : "password"} value={passwords.newPassword} onChange={(event) => setPasswords({ ...passwords, newPassword: event.target.value })} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-normal" /></label>
+          <label className="flex min-h-11 items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={visible} onChange={(event) => setVisible(event.target.checked)} className="size-4 accent-blue-600" />Show passwords</label>
+          <Button type="submit" disabled={busy}>{busy ? "Updating…" : "Update password"}</Button>
+        </form>
+      </div>
+    </main>
+  );
 }
 
 export default StaffPage;

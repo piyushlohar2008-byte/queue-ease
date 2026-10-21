@@ -27,11 +27,6 @@ function ProfilePage({ user, onLogout }) {
     navigate(getModuleHome(), { replace: true });
   };
 
-  const handleLogout = () => {
-    onLogout();
-    navigate("/login", { replace: true });
-  };
-
   const handleDeleteAccount = async () => {
     const confirmation = await Swal.fire({
       title: "Delete Account?",
@@ -95,28 +90,29 @@ function ProfilePage({ user, onLogout }) {
     : "User";
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className="min-h-screen bg-canvas text-ink">
 
-      <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
-        <div className="mb-8">
+      <main id="main-content" className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
+        <div className="relative isolate mb-8 overflow-hidden rounded-[1.6rem] bg-gradient-to-r from-[#122055] via-[#193995] to-[#2858f2] p-6 text-white shadow-xl shadow-blue-950/10 sm:p-8">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-24 -z-10 size-64 rounded-full bg-violet-300/20 blur-3xl" />
           <button
             type="button"
             onClick={handleGoBack}
-            className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300"
+            className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white"
           >
             <span aria-hidden="true">←</span>
             Go back
           </button>
 
-          <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">
+          <p className="text-[10px] font-bold uppercase tracking-[.2em] text-blue-100">
             Account settings
           </p>
 
-          <h1 className="mt-2 text-3xl font-bold text-slate-900 sm:text-4xl">
+          <h1 className="mt-2 text-3xl font-black tracking-tight text-white sm:text-4xl">
             My Profile
           </h1>
 
-          <p className="mt-2 text-slate-500">
+          <p className="mt-2 text-blue-100">
             View and manage your QueueEase account.
           </p>
         </div>
@@ -202,20 +198,10 @@ function ProfilePage({ user, onLogout }) {
           </h3>
 
           <p className="mt-2 text-sm leading-6 text-slate-500">
-            Sign out of the account or permanently delete it
-            from the database.
+            Permanently delete this account and its access.
           </p>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={isDeleting}
-              className="inline-flex items-center justify-center rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Log out
-            </button>
-
             <button
               type="button"
               onClick={handleDeleteAccount}

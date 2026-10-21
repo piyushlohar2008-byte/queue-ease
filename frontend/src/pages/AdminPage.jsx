@@ -216,7 +216,7 @@ function AdminPage({ tokens }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
+      <main id="main-content" className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-blue-600">

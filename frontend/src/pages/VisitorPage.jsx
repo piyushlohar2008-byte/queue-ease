@@ -525,23 +525,24 @@ function VisitorPage() {
   // =========================================================
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
-      <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-canvas text-ink">
+      <main id="main-content" className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
 
         {/* ===================================================
             PAGE HEADER
         =================================================== */}
 
-        <div className="mb-7">
-          <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-blue-600">
+        <div className="relative isolate mb-7 overflow-hidden rounded-[1.6rem] bg-gradient-to-r from-[#122055] via-[#193995] to-[#2858f2] p-6 text-white shadow-xl shadow-blue-950/10 sm:p-8">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-24 -z-10 size-64 rounded-full bg-cyan-300/20 blur-3xl" />
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-[.2em] text-blue-100">
             Visitor Portal
           </p>
 
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">
             Join a queue
           </h1>
 
-          <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
+          <p className="mt-2 max-w-2xl text-sm text-blue-100 sm:text-base">
             Choose where you’re going, then pick a service and counter.
           </p>
         </div>
@@ -682,6 +683,16 @@ function VisitorPage() {
 
             {!selectedMainOrganization && (
               <section>
+                <div className="mb-6 rounded-2xl bg-blue-50 p-5 sm:p-6">
+                  <Link
+                    to="/my-tokens"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-900 transition hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                  >
+                    <span aria-hidden="true">←</span>
+                    Go Back to Home Page
+                  </Link>
+                </div>
+
                 <div className="mb-5">
                   <h2 className="text-xl font-bold text-slate-900">
                     1. Select a main organization

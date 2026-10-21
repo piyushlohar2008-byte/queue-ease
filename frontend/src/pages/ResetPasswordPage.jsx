@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { resetPassword } from "../services/auth";
+import ThemeToggle from "../components/ThemeToggle";
 
 export default function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -64,7 +65,8 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-slate-50 px-5 py-10">
+    <main id="main-content" className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center bg-slate-50 px-5 py-10">
+      <ThemeToggle compact className="fixed right-4 top-4 z-50" />
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <Link
           to="/login"

@@ -5,7 +5,7 @@ function HomePage() {
     <div className="min-h-screen bg-white text-slate-900">
       {/* Navigation */}
 
-      <main>
+      <main id="main-content">
         {/* Hero */}
         <section className="relative overflow-hidden bg-slate-950">
           <div className="absolute -right-32 -top-40 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl" />

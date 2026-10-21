@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { loginPlatformPersonal, setupPlatformProfile, verifyPlatformSystemCredentials } from "../services/api";
 import { setCurrentUser } from "../services/auth";
+import ThemeToggle from "../components/ThemeToggle";
 
 export default function PlatformAdminAccessPage({ onAuthSuccess }) {
   const navigate = useNavigate();
@@ -43,7 +44,8 @@ export default function PlatformAdminAccessPage({ onAuthSuccess }) {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
+    <main id="main-content" className="relative flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
+      <ThemeToggle compact className="fixed right-4 top-4 z-50" />
       <section className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-7 shadow-xl sm:p-9">
         <Link to="/login" className="text-sm font-medium text-slate-500 hover:text-blue-700">← Back to shared login</Link>
         <div className="mt-7 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-xl font-bold text-white">Q</div>

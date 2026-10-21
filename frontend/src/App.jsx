@@ -63,12 +63,17 @@ function getHomePath(role) {
 
 function AppLayout({ children, user }) {
   const hasMobileNavigation = normalizeRole(user?.role) !== "visitor";
+  const hasDesktopSidebar = ["staff", "admin", "platform_admin"].includes(normalizeRole(user?.role));
 
   return (
-    <div className={`min-h-screen bg-slate-50 ${hasMobileNavigation ? "pb-20 min-[500px]:pb-0" : ""}`}>
+    <div className={`min-h-screen bg-canvas text-ink ${hasMobileNavigation ? "pb-20 min-[500px]:pb-0" : ""}`}>
       <Navbar />
-
-      {children}
+      <a href="#main-content" className="sr-only fixed left-4 top-4 z-[100] rounded-lg bg-surface px-4 py-3 font-semibold text-brand-700 shadow-lg focus:not-sr-only">
+        Skip to main content
+      </a>
+      <div className={hasDesktopSidebar ? "min-[1200px]:ml-64" : ""}>
+        {children}
+      </div>
     </div>
   );
 }
@@ -120,7 +125,7 @@ function PlaceholderPage({
   description,
 }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-5 text-center">
+    <main id="main-content" className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-5 text-center">
       <h1 className="text-3xl font-bold text-slate-900">
         {title}
       </h1>
@@ -135,7 +140,7 @@ function PlaceholderPage({
       >
         Back to Home
       </Link>
-    </div>
+    </main>
   );
 }
 

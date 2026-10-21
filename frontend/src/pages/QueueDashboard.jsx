@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { getMyTokens } from "../services/api";
 import useQueueRealtime from "../hooks/useQueueRealtime";
 import { formatStoredDateTime } from "../utils/dateTime";
+import { StatusBadge } from "../components/ui";
 
 
 // ============================================================
@@ -181,25 +182,6 @@ function QueueDashboard({ embedded = false, onViewTokens }) {
       ? "CANCELLED"
       : selectedToken?.status || "WAITING";
 
-  const statusLabel = {
-    WAITING: "Waiting",
-    CALLED: "Called",
-    SERVING: "Now Serving",
-    COMPLETED: "Completed",
-    SKIPPED: "Skipped",
-    CANCELLED: "Cancelled",
-  }[normalizedStatus];
-
-  const statusClasses = {
-    WAITING: "bg-amber-100 text-amber-800",
-    CALLED: "bg-blue-100 text-blue-800",
-    SERVING: "bg-emerald-100 text-emerald-800",
-    COMPLETED: "bg-green-100 text-green-800",
-    SKIPPED: "bg-slate-100 text-slate-700",
-    CANCELLED: "bg-red-100 text-red-800",
-  }[normalizedStatus];
-
-
   // =========================================================
   // QUEUE TELEMETRY
   // =========================================================
@@ -220,12 +202,6 @@ function QueueDashboard({ embedded = false, onViewTokens }) {
     selectedToken?.totalWaiting
   )
     ? selectedToken.totalWaiting
-    : 0;
-
-  const totalServing = Number.isFinite(
-    selectedToken?.totalServing
-  )
-    ? selectedToken.totalServing
     : 0;
 
   const totalCompleted = Number.isFinite(
@@ -254,22 +230,23 @@ function QueueDashboard({ embedded = false, onViewTokens }) {
   // =========================================================
 
   return (
-    <div className={`bg-slate-50 text-slate-800 ${embedded ? "" : "min-h-screen pb-20"}`}>
-      <ContentWrapper className={`mx-auto ${embedded ? "max-w-5xl px-0 py-2" : "max-w-7xl px-5 py-10 sm:px-8"}`}>
+    <div className={`bg-canvas text-ink ${embedded ? "" : "min-h-screen pb-20"}`}>
+      <ContentWrapper id={!embedded ? "main-content" : undefined} className={`mx-auto ${embedded ? "max-w-5xl px-0 py-2" : "max-w-7xl px-5 py-10 sm:px-8"}`}>
 
         {/* PAGE HEADER */}
 
-        <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div className="relative isolate mb-8 flex flex-col justify-between gap-5 overflow-hidden rounded-[1.6rem] bg-gradient-to-r from-[#122055] via-[#193995] to-[#2858f2] p-6 text-white shadow-xl shadow-blue-950/10 sm:flex-row sm:items-end sm:p-8">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-24 -z-10 size-64 rounded-full bg-cyan-300/20 blur-3xl" />
           <div>
-            <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-blue-600">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[.2em] text-blue-100">
               Visitor Portal
             </p>
 
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+            <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">
               {embedded ? "Queue Dashboard" : "My Queue Dashboard"}
             </h1>
 
-            <p className="mt-3 max-w-2xl text-slate-600">
+            <p className="mt-3 max-w-2xl text-blue-100">
               Track your active queue token and see live queue
               information directly from the server.
             </p>
@@ -422,24 +399,21 @@ function QueueDashboard({ embedded = false, onViewTokens }) {
             {/* DASHBOARD */}
 
             {selectedToken && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+              <section className="rounded-panel border border-line bg-surface p-6 shadow-panel sm:p-8">
 
                 {/* TOKEN */}
 
                 <div className="text-center">
                   <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">
-                    Queue Token
+                    Your token
                   </p>
 
-                  <p className="mt-3 text-5xl font-extrabold tracking-wider text-blue-700">
+                  <p className="mt-3 text-5xl font-extrabold tracking-tight text-blue-700 sm:text-6xl">
                     {selectedToken.tokenNumber}
                   </p>
 
-                  <span
-                    className={`mt-4 inline-flex rounded-full px-4 py-2 text-sm font-bold ${statusClasses}`}
-                  >
-                    {statusLabel}
-                  </span>
+                  <StatusBadge status={normalizedStatus} className="mt-4 px-4 py-2 text-sm capitalize" />
+                  <p className="mt-2 text-sm text-slate-500">Your place in line and queue progress</p>
                 </div>
 
 
@@ -569,35 +543,28 @@ function QueueDashboard({ embedded = false, onViewTokens }) {
 
                 {/* CURRENTLY SERVING */}
 
-                <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-                        Currently Serving
-                      </p>
-
-                      <p className="mt-1 text-sm text-emerald-900">
-                        Token currently being served for this
-                        service.
-                      </p>
+                <section aria-labelledby="current-serving-title" className="relative isolate mt-5 overflow-hidden rounded-[1.75rem] border border-white/15 bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-950 p-6 text-white shadow-2xl shadow-blue-950/20 sm:p-9">
+                  <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-blue-500/20 blur-3xl" />
+                  <div className="relative">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p id="current-serving-title" className="text-sm font-semibold text-blue-100">Current serving</p>
+                        <p className="mt-1 text-xs text-blue-200">Live queue context · this is the token being served now</p>
+                      </div>
+                      {currentServingToken ? <StatusBadge status="SERVING" className="bg-white/10 text-white ring-white/20" /> : <span className="inline-flex items-center rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-blue-100 ring-1 ring-inset ring-white/20">No token serving</span>}
                     </div>
 
-                    <div className="text-left sm:text-right">
-                      <p className="text-3xl font-extrabold tracking-wider text-emerald-700">
-                        {currentServingToken?.tokenNumber ||
-                          "—"}
-                      </p>
+                    <p className="mt-5 text-6xl font-black tracking-tight sm:text-8xl">
+                      {currentServingToken?.tokenNumber || "—"}
+                    </p>
 
-                      {totalServing > 0 && (
-                        <p className="mt-1 text-xs font-semibold text-emerald-700">
-                          {totalServing} currently serving
-                        </p>
-                      )}
+                    <div className="mt-6 grid gap-4 border-t border-white/15 pt-5 sm:grid-cols-3">
+                      <div><p className="text-xs text-blue-200">Service</p><p className="mt-1 font-semibold">{selectedToken.serviceName || selectedToken.session?.Service?.name || "—"}</p></div>
+                      <div><p className="text-xs text-blue-200">Counter</p><p className="mt-1 font-semibold">{selectedToken.counter?.label || "Awaiting assignment"}</p></div>
+                      <div><p className="text-xs text-blue-200">Your estimated wait</p><p className="mt-1 font-semibold">{selectedToken.estimatedWait ?? selectedToken.estimated_wait_minutes ?? "—"} min</p></div>
                     </div>
-
                   </div>
-                </div>
+                </section>
 
 
                 {/* ESTIMATED WAIT */}

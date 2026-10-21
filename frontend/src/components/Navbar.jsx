@@ -12,6 +12,7 @@ import {
   logoutUser,
 } from "../services/auth";
 import NotificationBell from "./NotificationBell";
+import ThemeToggle from "./ThemeToggle";
 
 
 // ============================================================
@@ -163,6 +164,26 @@ const roleNavigation = {
       action: "logout",
       icon: "logout",
     },
+  ],
+};
+
+const desktopRoleNavigation = {
+  staff: [
+    { label: "Queue operations", to: "/staff", icon: "home" },
+    { label: "Task history", to: "/staff/history", icon: "list" },
+    { label: "My profile", to: "/staff/profile", icon: "user" },
+  ],
+  admin: [
+    { label: "Overview", to: "/admin/dashboard", icon: "dashboard" },
+    { label: "Staff", to: "/admin/staff-management", icon: "users" },
+    { label: "Services & counters", to: "/admin/operations", icon: "list" },
+    { label: "My profile", to: "/admin/profile", icon: "user" },
+  ],
+  platform_admin: [
+    { label: "Overview", to: "/platform-admin/home", icon: "dashboard" },
+    { label: "Assign admin", to: "/platform-admin/assign-admin", icon: "users" },
+    { label: "Admin directory", to: "/platform-admin/assigned-admins", icon: "list" },
+    { label: "My profile", to: "/platform-admin/profile", icon: "user" },
   ],
 };
 
@@ -513,6 +534,7 @@ export default function Navbar() {
     ? roleNavigation[role] ||
     roleNavigation.visitor
     : publicNavigation;
+  const sidebarLinks = user ? desktopRoleNavigation[role] : null;
 
 
   // ==========================================================
@@ -628,7 +650,7 @@ export default function Navbar() {
             name={item.icon}
           />
 
-          <span className="whitespace-nowrap text-[9px] font-medium leading-tight tracking-tight">
+          <span className="whitespace-nowrap text-[10px] font-medium leading-tight tracking-tight">
             {mobileLabel}
           </span>
         </button>
@@ -662,7 +684,7 @@ export default function Navbar() {
         />
 
         <span
-          className={`whitespace-nowrap text-[9px] leading-tight tracking-tight ${active
+          className={`whitespace-nowrap text-[10px] leading-tight tracking-tight ${active
               ? "font-semibold"
               : "font-medium"
             }`}
@@ -684,7 +706,7 @@ export default function Navbar() {
           TOP NAVBAR
       ======================================================= */}
 
-      <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white">
+      <header className="sticky top-0 z-50 w-full border-b border-white/70 bg-white/85 shadow-[0_4px_24px_rgba(16,32,80,.06)] backdrop-blur-2xl">
 
         <nav className="relative mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
 
@@ -697,11 +719,11 @@ export default function Navbar() {
             onClick={closeMenu}
             className="flex shrink-0 items-center gap-2"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-lg font-bold text-white">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 via-blue-600 to-indigo-700 text-lg font-black text-white shadow-md shadow-blue-900/20">
               Q
             </span>
 
-            <span className="text-xl font-bold tracking-tight text-slate-900">
+            <span className="text-xl font-extrabold tracking-tight text-slate-950">
               QueueEase
             </span>
           </Link>
@@ -760,7 +782,7 @@ export default function Navbar() {
                 : "Open navigation menu"
             }
             aria-expanded={menuOpen}
-            className="hidden h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition-colors hover:bg-slate-100 min-[500px]:flex min-[860px]:hidden"
+            className="hidden h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-700 transition-colors hover:bg-slate-100 min-[500px]:flex min-[860px]:hidden min-[1200px]:hidden"
           >
             {menuOpen ? (
               <svg
@@ -796,25 +818,29 @@ export default function Navbar() {
               type="button"
               onClick={() => setProfileMenuOpen((open) => !open)}
               aria-label="Open profile settings"
-              aria-haspopup="menu"
+              aria-controls="account-popover"
               aria-expanded={profileMenuOpen}
               className="flex h-10 w-10 items-center justify-center rounded-full border border-blue-200 bg-blue-50 text-sm font-bold text-blue-800 transition hover:border-blue-400 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               {initials}
             </button>
-            {profileMenuOpen && <div role="menu" aria-label="Account menu" className="absolute right-0 top-[calc(100%+0.75rem)] z-[70] w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl">
+            {profileMenuOpen && <div id="account-popover" aria-label="Account menu" className="absolute right-0 top-[calc(100%+0.75rem)] z-[70] w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl">
               <div className="border-b border-slate-100 px-5 py-4">
                 <p className="truncate text-base font-semibold uppercase tracking-wide">{user.name || "QueueEase user"}</p>
                 <p className="mt-1 truncate text-sm text-slate-500">{user.email || ""}</p>
               </div>
-              <Link role="menuitem" to={profilePath} onClick={() => setProfileMenuOpen(false)} className="flex items-center gap-3 px-5 py-4 text-sm font-medium transition hover:bg-slate-50 focus:bg-slate-50 focus:outline-none">
+              <Link to={profilePath} onClick={() => setProfileMenuOpen(false)} className="flex min-h-12 items-center gap-3 px-5 py-4 text-sm font-medium transition hover:bg-slate-50 focus:bg-slate-50 focus:outline-none">
                 <NavIcon name="user" />
                 Profile Settings
               </Link>
-              <button role="menuitem" type="button" onClick={handleLogout} className="flex w-full items-center gap-3 px-5 py-4 text-left text-sm font-medium text-rose-700 transition hover:bg-rose-50 focus:bg-rose-50 focus:outline-none">
+              <button type="button" onClick={handleLogout} className="flex min-h-12 w-full items-center gap-3 px-5 py-4 text-left text-sm font-medium text-rose-700 transition hover:bg-rose-50 focus:bg-rose-50 focus:outline-none">
                 <NavIcon name="logout" />
                 Log out
               </button>
+              <div className="border-t border-slate-100 p-4">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Appearance</p>
+                <ThemeToggle />
+              </div>
             </div>}
           </div>}
 
@@ -865,6 +891,36 @@ export default function Navbar() {
 
       </header>
 
+      {sidebarLinks && (
+        <aside className="fixed inset-y-16 left-0 z-40 hidden w-64 flex-col border-r border-white/10 bg-gradient-to-b from-[#111d52] via-[#14276a] to-[#101936] px-4 py-6 text-white shadow-[14px_0_40px_rgba(15,23,42,.12)] min-[1200px]:flex" aria-label={`${role.replaceAll("_", " ")} workspace sidebar`}>
+          <div className="mb-7 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+            <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-cyan-300 to-blue-400 font-black text-blue-950">Q</span>
+            <div><p className="text-sm font-bold">QueueEase</p><p className="mt-0.5 text-[10px] font-medium text-blue-200">WORKSPACE</p></div>
+          </div>
+          <p className="px-3 text-[10px] font-bold uppercase tracking-[.2em] text-blue-200/80">Workspace</p>
+          <nav className="mt-3 space-y-1.5" aria-label="Workspace navigation">
+            {sidebarLinks.map((item) => {
+              const active = location.pathname === item.to || (item.to.endsWith("/dashboard") && location.pathname === "/admin");
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-12 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-150 ${active ? "bg-white text-blue-800 shadow-lg shadow-slate-950/15" : "text-blue-100/85 hover:bg-white/10 hover:text-white"}`}
+                >
+                  <NavIcon name={item.icon} active={active} />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="mt-auto rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur">
+            <p className="text-sm font-semibold text-white">Your queue, in control</p>
+            <p className="mt-1 text-xs leading-5 text-blue-100/75">Manage operations from one secure workspace.</p>
+          </div>
+        </aside>
+      )}
+
 
       {/* ======================================================
           FIXED MOBILE BOTTOM NAVIGATION
@@ -874,7 +930,7 @@ export default function Navbar() {
       {(!user || role !== "visitor") && (
         <nav
           aria-label="Mobile navigation"
-          className="fixed inset-x-0 bottom-0 z-[60] flex h-[64px] items-stretch border-t border-slate-200 bg-white px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] min-[500px]:hidden"
+          className="fixed inset-x-0 bottom-0 z-[60] flex min-h-[68px] items-stretch border-t border-slate-200 bg-white px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] min-[500px]:hidden"
         >
           {bottomLinks.map(
             renderBottomItem

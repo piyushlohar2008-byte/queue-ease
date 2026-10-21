@@ -245,17 +245,18 @@ function PlatformAdminPage({ user, onLogout }) {
         : "My profile";
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-800 sm:px-6 lg:px-8">
+    <main id="main-content" className="min-h-screen bg-canvas px-4 py-8 text-ink sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <header className="mb-7 border-b border-slate-200 pb-6">
+        <header className="relative isolate mb-7 overflow-hidden rounded-[1.6rem] bg-gradient-to-r from-[#111b4b] via-[#172d77] to-[#2858f2] px-6 py-7 text-white shadow-xl shadow-blue-950/10 sm:px-8 sm:py-8">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-24 -z-10 size-72 rounded-full bg-violet-400/25 blur-3xl" />
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">QueueEase · Platform admin</p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">{pageTitle}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Manage organization administrator access across the platform.</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-100">QueueEase · Platform admin</p>
+            <h1 className="mt-2 text-3xl font-black tracking-tight text-white sm:text-4xl">{pageTitle}</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">Manage organization administrator access across the platform.</p>
           </div>
         </header>
 
-        <nav className="mb-6 hidden flex-wrap gap-2 min-[500px]:flex" aria-label="Platform admin pages">
+        <nav className="mb-6 hidden flex-wrap gap-2 min-[500px]:flex min-[1200px]:hidden" aria-label="Platform admin pages">
           {navItems.map(([href, label]) => (
             <Link key={href} to={href} aria-current={path === href ? "page" : undefined} className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${path === href ? "bg-blue-600 text-white" : "border border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50"}`}>{label}</Link>
           ))}
@@ -269,7 +270,7 @@ function PlatformAdminPage({ user, onLogout }) {
               <section>
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   {[["Sub-organizations", metrics?.organizations], ["Services", metrics?.services], ["Active staff", metrics?.staff], ["Visitors", metrics?.visitors]].map(([label, value]) => (
-                    <article key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold text-slate-900">{value ?? "—"}</p></article>
+                    <article key={label} className="rounded-panel border border-line bg-surface p-5 shadow-panel transition duration-200 hover:shadow-panel-hover"><p className="text-sm text-ink-muted">{label}</p><p className="mt-2 text-3xl font-bold tracking-tight text-ink">{value ?? "—"}</p></article>
                   ))}
                 </div>
                 <p className="mt-3 text-right text-xs text-slate-500" aria-live="polite">
@@ -343,7 +344,7 @@ function PlatformAdminPage({ user, onLogout }) {
                 <Link to="/platform-admin/home" className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"><span aria-hidden="true">←</span> Go back</Link>
                 <div className="flex items-center gap-4"><div className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-100 text-xl font-bold text-blue-700">{(profile?.name || user?.name || "A").slice(0, 1).toUpperCase()}</div><div><h2 className="text-xl font-bold">{profile?.name || user?.name}</h2><p className="text-sm text-slate-500">{profile?.email || user?.email}</p></div></div>
                 <dl className="mt-6 divide-y divide-slate-100 rounded-xl border border-slate-100 px-4"><div className="flex justify-between gap-3 py-4 text-sm"><dt className="text-slate-500">Role</dt><dd className="font-semibold">Platform Administrator</dd></div><div className="flex justify-between gap-3 py-4 text-sm"><dt className="text-slate-500">Admin assignments made</dt><dd className="font-semibold">{profile?.assignmentCount ?? 0}</dd></div><div className="flex justify-between gap-3 py-4 text-sm"><dt className="text-slate-500">Account created</dt><dd className="font-semibold">{formatStoredDate(profile?.createdAt)}</dd></div></dl>
-                <div className="mt-6 flex flex-wrap gap-3"><Link to="/platform-admin/assigned-admins" className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold">View assignment directory</Link><button type="button" onClick={onLogout} className="rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white">Log out</button><button type="button" onClick={async () => { const result = await deleteCurrentAccount(); if (result.success) { onLogout(); navigate("/login", { replace: true }); } else setError(result.message); }} className="rounded-xl border border-rose-200 px-4 py-3 text-sm font-semibold text-rose-700">Delete account</button></div>
+                <div className="mt-6 flex flex-wrap gap-3"><Link to="/platform-admin/assigned-admins" className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold">View assignment directory</Link><button type="button" onClick={async () => { const result = await deleteCurrentAccount(); if (result.success) { onLogout(); navigate("/login", { replace: true }); } else setError(result.message); }} className="rounded-xl border border-rose-200 px-4 py-3 text-sm font-semibold text-rose-700">Delete account</button></div>
               </section>
             )}
           </>

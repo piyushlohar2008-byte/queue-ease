@@ -91,20 +91,21 @@ function MyTokensPage() {
   }, [tokens, search]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className="min-h-screen bg-canvas text-ink">
 
-      <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <main id="main-content" className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Page heading */}
-        <div className="mb-8">
-          <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-blue-600">
+        <div className="relative isolate mb-8 overflow-hidden rounded-[1.6rem] bg-gradient-to-r from-[#122055] via-[#193995] to-[#2858f2] p-6 text-white shadow-xl shadow-blue-950/10 sm:p-8">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-24 -z-10 size-64 rounded-full bg-violet-300/20 blur-3xl" />
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-[.2em] text-blue-100">
             Visitor Portal
           </p>
 
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">
             Tokens
           </h1>
 
-          <p className="mt-3 text-slate-600">
+          <p className="mt-3 text-blue-100">
             View and manage your active queue tokens. Completed and cancelled tokens are removed from this list automatically.
           </p>
           <Link to="/visitor" className="mt-4 inline-flex rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">Generate a token</Link>

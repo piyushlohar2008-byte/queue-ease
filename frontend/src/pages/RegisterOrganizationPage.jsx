@@ -67,7 +67,7 @@ function RegisterOrganizationPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
+      <main id="main-content" className="mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
         <div className="mb-8 text-center">
           <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">
             Organization Onboarding

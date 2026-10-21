@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { requestPasswordReset } from "../services/auth";
+import ThemeToggle from "../components/ThemeToggle";
 
 export default function CaptchaPage() {
   const location = useLocation();
@@ -37,7 +38,8 @@ export default function CaptchaPage() {
   };
 
   return (
-    <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-slate-50 px-4 py-10">
+    <main id="main-content" className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center bg-slate-50 px-4 py-10">
+      <ThemeToggle compact className="fixed right-4 top-4 z-50" />
       <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-200/60 sm:p-9">
         <Link to="/login" className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-blue-700"><span aria-hidden="true">←</span> Back to login</Link>
         <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-2xl font-bold text-white">Q</div>
