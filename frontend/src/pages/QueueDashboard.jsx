@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { getMyTokens } from "../services/api";
 import useQueueRealtime from "../hooks/useQueueRealtime";
+import { formatStoredDateTime } from "../utils/dateTime";
 
 
 // ============================================================
@@ -636,9 +637,7 @@ function QueueDashboard({ embedded = false, onViewTokens }) {
 
                     <p className="mt-1 text-sm font-semibold text-slate-800">
                       {selectedToken.issuedAt
-                        ? new Date(
-                            selectedToken.issuedAt
-                          ).toLocaleString()
+                        ? formatStoredDateTime(selectedToken.issuedAt)
                         : "—"}
                     </p>
                   </div>

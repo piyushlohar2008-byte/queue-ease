@@ -23,7 +23,6 @@ const PlatformAdminPage = lazy(() => import("./pages/PlatformAdminPage"));
 const PlatformAdminAccessPage = lazy(() => import("./pages/PlatformAdminAccessPage"));
 
 import Navbar from "./components/Navbar";
-import NotificationBell from "./components/NotificationBell";
 
 import { NotificationProvider } from "./context/NotificationContext";
 
@@ -304,18 +303,6 @@ function App() {
 
   return (
     <NotificationProvider user={user}>
-
-      {/* 
-        Notification bell is rendered only
-        when an authenticated user exists.
-        
-        Therefore:
-        /login             -> hidden
-        /forgot-password   -> hidden
-        /reset-password    -> hidden
-        authenticated user -> visible
-      */}
-      {user && normalizeRole(user.role) === "visitor" && <NotificationBell />}
 
       <Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center px-4 text-sm font-medium text-slate-600" role="status">Loading QueueEase…</div>}>
       <Routes>

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { getMyTokens, cancelToken } from "../services/api";
 import useQueueRealtime from "../hooks/useQueueRealtime";
 import QueueDashboard from "./QueueDashboard";
+import { formatStoredDateTime } from "../utils/dateTime";
 
 function MyTokensPage() {
   const [tokens, setTokens] = useState([]);
@@ -92,7 +93,7 @@ function MyTokensPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
 
-      <main className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
+      <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Page heading */}
         <div className="mb-8">
           <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-blue-600">
@@ -256,7 +257,7 @@ function MyTokensPage() {
                       <p className="text-xs text-slate-500">
                         Created:{" "}
                         {token.createdAt
-                          ? new Date(token.createdAt).toLocaleString()
+                          ? formatStoredDateTime(token.createdAt)
                           : "Not available"}
                       </p>
 

@@ -526,13 +526,13 @@ function VisitorPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
-      <main className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
+      <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
 
         {/* ===================================================
             PAGE HEADER
         =================================================== */}
 
-        <div className="mb-9">
+        <div className="mb-7">
           <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-blue-600">
             Visitor Portal
           </p>

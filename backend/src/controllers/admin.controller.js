@@ -1,6 +1,6 @@
 import prisma from "../config/prisma.js";
 import { getOrganizationAuditLogs, writeAuditLog } from "../services/audit.service.js";
-import { getOrganizationDate } from "../services/date.service.js";
+import { getOrganizationDate, getOrganizationPeriodRange } from "../services/date.service.js";
 import { normalizeSchedule, updateServiceSettings } from "../services/schedule.service.js";
 
 const orgIdFor = (req) => req.user.organizationId;
@@ -15,14 +15,16 @@ export const getAdminDashboard = async (req, res) => {
       select: { id: true, name: true, timezone: true },
     });
     const today = getOrganizationDate(organization?.timezone);
-    const [services, availabilityRows, openQueues, tokensToday, waiting, serving, completed] = await Promise.all([
+    const [services, availabilityRows, totalStaff, totalCounters, openQueues, tokensToday, waiting, serving, completed] = await Promise.all([
       prisma.service.count({ where: { organizationId, status: "ACTIVE" } }),
       prisma.$queryRaw`
         SELECT "availability"::text AS "availability", COUNT(*)::int AS "count"
         FROM "User" WHERE "organizationId" = ${organizationId} AND "role" = 'STAFF' AND "status" = 'ACTIVE'
         GROUP BY "availability"
       `,
-      prisma.queueSession.count({ where: { organizationId, status: "OPEN" } }),
+      prisma.user.count({ where: { organizationId, role: "STAFF" } }),
+      prisma.counter.count({ where: { organizationId, status: "ACTIVE" } }),
+      prisma.queueSession.count({ where: { organizationId, status: "OPEN", sessionDate: today } }),
       prisma.token.count({ where: { session: { organizationId, sessionDate: { gte: today } } } }),
       prisma.token.count({ where: { status: "WAITING", session: { organizationId, sessionDate: { gte: today } } } }),
       prisma.token.count({ where: { status: "SERVING", session: { organizationId, sessionDate: { gte: today } } } }),
@@ -31,7 +33,7 @@ export const getAdminDashboard = async (req, res) => {
 
     const availability = { ONLINE: 0, OFFLINE: 0, BUSY: 0 };
     for (const row of availabilityRows) availability[row.availability] = row.count;
-    return res.json({ success: true, organization, metrics: { services, activeStaff: availability.ONLINE, availability, openQueues, tokensToday, waiting, serving, completed } });
+    return res.json({ success: true, organization, metrics: { services, totalStaff, totalCounters, activeStaff: availability.ONLINE, availability, openQueues, tokensToday, waiting, serving, completed } });
   } catch (error) {
     console.error("Admin dashboard error:", error);
     return res.status(500).json({ success: false, message: "Unable to load the organization dashboard." });
@@ -255,7 +257,13 @@ export const deleteAdminCounter = async (req, res) => {
 
 export const getAdminAuditLogs = async (req, res) => {
   try {
-    const logs = await getOrganizationAuditLogs(orgIdFor(req), req.user.id);
+    const organizationId = orgIdFor(req);
+    const organization = await prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { timezone: true },
+    });
+    const { start, end } = getOrganizationPeriodRange(organization?.timezone);
+    const logs = await getOrganizationAuditLogs(organizationId, req.user.id, start, end);
     return res.json({ success: true, logs });
   } catch (error) {
     console.error("Admin audit log error:", error);

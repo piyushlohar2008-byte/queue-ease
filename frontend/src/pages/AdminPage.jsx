@@ -7,6 +7,7 @@ import {
 } from "../data/mockData";
 import { getStaff, createStaff, getOrganizationServices } from "../services/api";
 import { getCurrentUser } from "../services/auth";
+import { formatStoredDateTime } from "../utils/dateTime";
 
 function AdminPage({ tokens }) {
   const [searchTerm, setSearchTerm] = useState("");
@@ -699,7 +700,7 @@ function AdminPage({ tokens }) {
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-5 py-4 text-xs text-slate-500">
-                        {new Date(token.createdAt).toLocaleString()}
+                        {formatStoredDateTime(token.createdAt)}
                       </td>
                     </tr>
                   ))}

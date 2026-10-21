@@ -19,12 +19,14 @@ export async function writeAuditLog({ actor, organizationId = null, action, enti
   }
 }
 
-export async function getOrganizationAuditLogs(organizationId, adminUserId, limit = 200) {
+export async function getOrganizationAuditLogs(organizationId, adminUserId, start, end, limit = 200) {
   return prisma.$queryRaw`
     SELECT "id", "actorUserId", "actorName", "actorEmail", "action",
       "entityType", "entityId", "details", "createdAt"
     FROM "AuditLog"
     WHERE "organizationId" = ${organizationId}
+      AND "createdAt" >= ${start}
+      AND "createdAt" < ${end}
       AND (
         "actorUserId" = ${adminUserId}
         OR EXISTS (

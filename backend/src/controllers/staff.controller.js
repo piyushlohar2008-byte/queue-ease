@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 
 import prisma from "../config/prisma.js";
 import { writeAuditLog } from "../services/audit.service.js";
-import { getOrganizationDate } from "../services/date.service.js";
+import { getOrganizationDate, getOrganizationPeriodRange } from "../services/date.service.js";
 
 import { publishQueueUpdate } from "../services/queue-update.service.js";
 import { compareQueueOrder, getAdaptiveHandlingMinutes, getHandlingAverages, estimateQueueWaitMinutes } from "../services/queue-estimate.service.js";
@@ -565,6 +565,16 @@ export const getStaffQueue = async (req, res) => {
       });
 
     if (!session) {
+      // BUSY is a derived state while a token is actively serving. If the
+      // previous serving session was interrupted, release the orphaned state
+      // so today's queue actions do not remain disabled indefinitely.
+      if (savedAvailability === "BUSY") {
+        await prisma.user.updateMany({
+          where: { id: req.user.id, availability: "BUSY" },
+          data: { availability: "ONLINE" },
+        });
+        savedAvailability = "ONLINE";
+      }
       return res.status(200).json({
         success: true,
 
@@ -604,6 +614,14 @@ export const getStaffQueue = async (req, res) => {
       tokensForCounter.find(
         (token) => token.status === "SERVING"
       ) ?? null;
+
+    if (!currentToken && savedAvailability === "BUSY") {
+      await prisma.user.updateMany({
+        where: { id: req.user.id, availability: "BUSY" },
+        data: { availability: "ONLINE" },
+      });
+      savedAvailability = "ONLINE";
+    }
 
     const completedCount =
       tokensForCounter.filter(
@@ -747,6 +765,20 @@ export const serveToken = async (req, res) => {
     const serviceId =
       assignments[0].serviceId;
     const counterId = assignments[0].counterId;
+    const organization = await prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { timezone: true },
+    });
+    const today = getOrganizationDate(organization?.timezone);
+    // Match the queue shown on the Staff page. Without this date/open-session
+    // scope, an unfinished token from an older session could block today's
+    // serve action even though it is not visible in the current queue.
+    const sessionScope = {
+      organizationId,
+      serviceId,
+      sessionDate: today,
+      status: "OPEN",
+    };
 
     const availabilityRows = await prisma.$queryRaw`
       SELECT "availability"::text AS "availability" FROM "User" WHERE "id" = ${req.user.id}
@@ -768,10 +800,7 @@ export const serveToken = async (req, res) => {
             await tx.token.findFirst({
               where: {
                 ...(counterId ? { OR: [{ counterId }, { counterId: null }] } : {}),
-                session: {
-                  organizationId,
-                  serviceId,
-                },
+                session: sessionScope,
 
                 status: "SERVING",
               },
@@ -793,10 +822,7 @@ export const serveToken = async (req, res) => {
                 id: tokenId,
                 status: { in: ["WAITING", "CALLED"] },
                 ...(counterId ? { OR: [{ counterId }, { counterId: null }] } : {}),
-                session: {
-                  organizationId,
-                  serviceId,
-                },
+                session: sessionScope,
               },
             });
 
@@ -815,7 +841,7 @@ export const serveToken = async (req, res) => {
               where: {
                 status: "WAITING",
                 ...(counterId ? { OR: [{ counterId }, { counterId: null }] } : {}),
-                session: { organizationId, serviceId },
+                session: sessionScope,
               },
               orderBy: [{ issuedAt: "asc" }, { id: "asc" }],
               select: { id: true },
@@ -1159,24 +1185,53 @@ const updateTokenDecision = async (req, res, action) => {
       return res.status(403).json({ success: false, message: "Your account must be assigned to exactly one active service." });
     }
     const { serviceId, counterId } = assignments[0];
+    const organization = await prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { timezone: true },
+    });
+    const today = getOrganizationDate(organization?.timezone);
     const availabilityRows = await prisma.$queryRaw`
       SELECT "availability"::text AS "availability" FROM "User" WHERE "id" = ${req.user.id}
     `;
     if (availabilityRows[0]?.availability !== "ONLINE") return res.status(409).json({ success: false, message: "Set your availability to Online before handling queue tokens." });
     const targetStatus = action === "accept" ? "CALLED" : "SKIPPED";
     const result = await prisma.$transaction(async (tx) => {
+      const queueScope = {
+        ...(counterId ? { OR: [{ counterId }, { counterId: null }] } : {}),
+        session: { organizationId, serviceId, sessionDate: today, status: "OPEN" },
+      };
       const token = await tx.token.findFirst({
         where: {
           id: req.params.tokenId,
           status: action === "accept" ? "WAITING" : { in: ["WAITING", "CALLED"] },
-          ...(counterId ? { OR: [{ counterId }, { counterId: null }] } : {}),
-          session: { organizationId, serviceId },
+          ...queueScope,
         },
       });
       if (!token) {
         const error = new Error("Token is no longer available in your assigned counter queue.");
         error.statusCode = 404;
         throw error;
+      }
+      if (action === "accept") {
+        const activeToken = await tx.token.findFirst({
+          where: { ...queueScope, status: { in: ["CALLED", "SERVING"] } },
+          select: { id: true },
+        });
+        if (activeToken) {
+          const error = new Error("Finish the current token before accepting the next one.");
+          error.statusCode = 409;
+          throw error;
+        }
+        const nextWaitingToken = await tx.token.findFirst({
+          where: { ...queueScope, status: "WAITING" },
+          orderBy: [{ issuedAt: "asc" }, { id: "asc" }],
+          select: { id: true },
+        });
+        if (nextWaitingToken?.id !== token.id) {
+          const error = new Error("Accept tokens in queue order. The next token is at the top of the waiting list.");
+          error.statusCode = 409;
+          throw error;
+        }
       }
       const now = new Date();
       const updated = await tx.token.update({
@@ -1218,40 +1273,81 @@ export const getStaffHistory = async (req, res) => {
     }
     const assignment = await prisma.staffService.findFirst({
       where: { staffId: req.user.id, service: { organizationId: req.user.organizationId } },
-      include: { service: { select: { id: true, name: true } }, counter: { select: { id: true, label: true, location: true } } },
+      include: {
+        service: { select: { id: true, name: true, organization: { select: { timezone: true } } } },
+        counter: { select: { id: true, label: true, location: true } },
+      },
     });
     if (!assignment) return res.status(403).json({ success: false, message: "Your account is not assigned to an active service." });
 
+    let periodRange;
+    try {
+      periodRange = getOrganizationPeriodRange(assignment.service.organization?.timezone, req.query.month || null);
+    } catch (error) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+
+    const terminalEventFilter = {
+      actorUserId: req.user.id,
+      eventTime: { gte: periodRange.start, lt: periodRange.end },
+      eventType: { in: ["COMPLETED", "SKIPPED"] },
+    };
+    const historyMonthEvents = await prisma.queueEvent.findMany({
+      where: {
+        actorUserId: req.user.id,
+        eventType: { in: ["COMPLETED", "SKIPPED"] },
+        token: { session: { organizationId: req.user.organizationId, serviceId: assignment.serviceId } },
+      },
+      select: { eventTime: true },
+    });
+    const monthFormatter = new Intl.DateTimeFormat("en-CA", {
+      timeZone: assignment.service.organization?.timezone || "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+    });
+    const currentMonthParts = Object.fromEntries(monthFormatter.formatToParts(new Date()).map(({ type, value }) => [type, value]));
+    const availableMonths = new Set([`${currentMonthParts.year}-${currentMonthParts.month}`]);
+    for (const event of historyMonthEvents) {
+      const parts = Object.fromEntries(monthFormatter.formatToParts(event.eventTime).map(({ type, value }) => [type, value]));
+      availableMonths.add(`${parts.year}-${parts.month}`);
+    }
     const tokens = await prisma.token.findMany({
-      where: { session: { organizationId: req.user.organizationId, serviceId: assignment.serviceId }, events: { some: { actorUserId: req.user.id } } },
+      where: {
+        session: { organizationId: req.user.organizationId, serviceId: assignment.serviceId },
+        events: { some: terminalEventFilter },
+      },
       include: {
         user: { select: { name: true } },
-        events: { where: { actorUserId: req.user.id }, orderBy: [{ eventTime: "asc" }], select: { eventType: true, eventTime: true, note: true } },
+        events: { where: terminalEventFilter, orderBy: [{ eventTime: "asc" }], select: { eventType: true, eventTime: true, note: true } },
       },
       orderBy: { issuedAt: "desc" },
-      take: 300,
     });
     const history = tokens.map((token) => ({
       id: token.id,
       tokenNumber: `DQ-${String(token.tokenNumber).padStart(4, "0")}`,
-      status: token.status,
+      status: token.events.at(-1)?.eventType || token.status,
       visitorName: token.user?.name || "Visitor",
       issuedAt: token.issuedAt,
       servingAt: token.servingAt,
       completedAt: token.completedAt,
       skippedAt: token.skippedAt,
-      handlingMinutes: token.servingAt && token.completedAt ? Math.max(0, Math.round((token.completedAt - token.servingAt) / 60000)) : null,
+      handlingMinutes: token.status === "COMPLETED" && token.servingAt && token.completedAt
+        ? Math.max(0, Math.round((token.completedAt - token.servingAt) / 60000))
+        : null,
       events: token.events,
     }));
-    const completed = history.filter((item) => item.status === "COMPLETED");
+    const completed = history.filter((item) => item.events.some((event) => event.eventType === "COMPLETED"));
     const durations = completed.map((item) => item.handlingMinutes).filter((value) => value !== null);
     return res.json({
       success: true,
-      service: assignment.service,
+      service: { id: assignment.service.id, name: assignment.service.name },
       counter: assignment.counter,
+      period: periodRange.period,
+      timezone: assignment.service.organization?.timezone || "Asia/Kolkata",
+      availableMonths: [...availableMonths].sort((first, second) => second.localeCompare(first)),
       metrics: {
         completed: completed.length,
-        skipped: history.filter((item) => item.status === "SKIPPED").length,
+        skipped: history.filter((item) => item.events.some((event) => event.eventType === "SKIPPED")).length,
         averageHandlingMinutes: durations.length ? Math.round(durations.reduce((sum, value) => sum + value, 0) / durations.length) : null,
       },
       history,

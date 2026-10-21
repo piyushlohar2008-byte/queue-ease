@@ -11,6 +11,7 @@ import {
   getCurrentUser,
   logoutUser,
 } from "../services/auth";
+import NotificationBell from "./NotificationBell";
 
 
 // ============================================================
@@ -685,7 +686,7 @@ export default function Navbar() {
 
       <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white">
 
-        <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+        <nav className="relative mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
 
           {/* ==================================================
               LOGO
@@ -816,6 +817,8 @@ export default function Navbar() {
               </button>
             </div>}
           </div>}
+
+          {user && role === "visitor" && <NotificationBell />}
 
         </nav>
 

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import useQueueRealtime from "../hooks/useQueueRealtime";
+import { formatStoredDateTime } from "../utils/dateTime";
 import {
   changePassword,
   createOrganizationService,
@@ -136,6 +138,10 @@ function OrganizationAdminPage({ user, onLogout }) {
       if (intervalId) window.clearInterval(intervalId);
     };
   }, [path, loadPage]);
+
+  useQueueRealtime(() => {
+    if (path === "/admin/dashboard" || path === "/admin/operations") void loadPage();
+  });
 
   const handleCreateStaff = async (event) => {
     event.preventDefault();
@@ -281,11 +287,12 @@ function OrganizationAdminPage({ user, onLogout }) {
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-800 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <header className="mb-6 flex flex-col gap-4 rounded-3xl bg-blue-800 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
-          <div><p className="text-xs font-bold uppercase tracking-[.2em] text-blue-200">Organization Admin · {dashboard?.organization?.name || user?.organization?.name || "Your organization"}</p><h1 className="mt-2 text-3xl font-bold">{title}</h1><p className="mt-2 text-sm text-blue-100">Manage services, staff, and queue operations for your sub-organization.</p></div>
-          <button type="button" onClick={onLogout} className="rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold hover:bg-white/10">Log out</button>
+        <header className="mb-7 border-b border-slate-200 pb-6">
+          <p className="text-xs font-bold uppercase tracking-[.18em] text-blue-700">Organization admin · {dashboard?.organization?.name || user?.organization?.name || "Your organization"}</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">{title}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Manage services, staff, and queue operations for your sub-organization.</p>
         </header>
-        <nav className="mb-6 hidden flex-wrap gap-2 min-[500px]:flex" aria-label="Organization admin pages">{pages.map(([href, label]) => <Link key={href} to={href} className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${href === path ? "bg-blue-600 text-white" : "border border-slate-200 bg-white text-slate-700 hover:border-blue-300"}`}>{label}</Link>)}</nav>
+        <nav className="mb-6 hidden flex-wrap gap-2 min-[500px]:flex" aria-label="Organization admin pages">{pages.map(([href, label]) => <Link key={href} to={href} aria-current={href === path ? "page" : undefined} className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ${href === path ? "bg-blue-600 text-white" : "border border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50"}`}>{label}</Link>)}</nav>
         {error && <div role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</div>}
         {notice && <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</div>}
         {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-500">Loading organization data…</div> : (
@@ -299,10 +306,10 @@ function OrganizationAdminPage({ user, onLogout }) {
               ];
               const queueTotal = queueStates.reduce((total, item) => total + item.value, 0);
               const cards = [
-                { label: "Visitors today", value: metrics.tokensToday, detail: "Tokens issued today", href: "/admin/operations", icon: "↗", tint: "bg-blue-50 text-blue-700" },
-                { label: "Active queues", value: metrics.openQueues, detail: "Open service queues", href: "/admin/operations", icon: "≋", tint: "bg-violet-50 text-violet-700" },
-                { label: "Staff available", value: metrics.activeStaff, detail: "Ready to serve", href: "/admin/staff-management", icon: "◎", tint: "bg-emerald-50 text-emerald-700" },
-                { label: "Active services", value: metrics.services, detail: "Services accepting visitors", href: "/admin/operations", icon: "▤", tint: "bg-amber-50 text-amber-700" },
+                { label: "Visitors today", value: metrics.tokensToday, detail: "Tokens issued today", icon: "↗", tint: "bg-blue-50 text-blue-700" },
+                { label: "Total counters", value: metrics.totalCounters, detail: "Active service counters", icon: "≋", tint: "bg-violet-50 text-violet-700" },
+                { label: "Total staff", value: metrics.totalStaff, detail: "Staff accounts", icon: "◎", tint: "bg-emerald-50 text-emerald-700" },
+                { label: "Active services", value: metrics.services, detail: "Services accepting visitors", icon: "▤", tint: "bg-amber-50 text-amber-700" },
               ];
               const staffStates = [
                 { label: "Online", value: metrics.availability?.ONLINE, color: "bg-emerald-500", tint: "text-emerald-700" },
@@ -313,11 +320,11 @@ function OrganizationAdminPage({ user, onLogout }) {
               return (
                 <section className="space-y-5" aria-label="Organization dashboard">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div><h2 className="text-xl font-bold">Today at a glance</h2><p className="mt-1 text-sm text-slate-500">Select a card to open the area behind that number.</p></div>
+                    <div><h2 className="text-xl font-bold">Today at a glance</h2><p className="mt-1 text-sm text-slate-500">A live summary of your organization.</p></div>
                     <div className="flex items-center gap-3"><span className="text-xs text-slate-500">{dashboardUpdatedAt ? `Updated ${dashboardUpdatedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Updating…"}</span><button type="button" disabled={loading} onClick={() => { setError(""); setLoading(true); void loadPage(); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-blue-300 hover:text-blue-700 disabled:opacity-60"><span aria-hidden="true" className={loading ? "animate-spin" : ""}>↻</span>Refresh</button></div>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    {cards.map((card) => <Link key={card.label} to={card.href} className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><div className="flex items-start justify-between"><div><p className="text-sm font-medium text-slate-500">{card.label}</p><p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">{card.value ?? "—"}</p></div><span aria-hidden="true" className={`grid h-10 w-10 place-items-center rounded-xl text-lg font-bold ${card.tint}`}>{card.icon}</span></div><div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3"><span className="text-xs text-slate-500">{card.detail}</span><span aria-hidden="true" className="text-sm font-semibold text-blue-600 transition group-hover:translate-x-1">→</span></div></Link>)}
+                    {cards.map((card) => <article key={card.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-start justify-between"><div><p className="text-sm font-medium text-slate-500">{card.label}</p><p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">{card.value ?? "—"}</p></div><span aria-hidden="true" className={`grid h-10 w-10 place-items-center rounded-xl text-lg font-bold ${card.tint}`}>{card.icon}</span></div><div className="mt-4 border-t border-slate-100 pt-3"><span className="text-xs text-slate-500">{card.detail}</span></div></article>)}
                   </div>
                   <div className="grid gap-5 lg:grid-cols-2">
                     <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between gap-3"><div><h3 className="font-bold">Queue flow</h3><p className="mt-1 text-sm text-slate-500">Today’s tokens by current status</p></div><Link to="/admin/operations" className="rounded-lg px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50">View token log <span aria-hidden="true">→</span></Link></div><div className="mt-5 flex h-3 overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`Queue flow: ${queueStates.map((item) => `${item.value} ${item.label.toLowerCase()}`).join(", ")}`}>{queueStates.map((item) => <span key={item.label} className={`${item.color} transition-all duration-500`} style={{ width: `${queueTotal ? item.value / queueTotal * 100 : 0}%` }} />)}</div><div className="mt-4 grid grid-cols-3 gap-2">{queueStates.map((item) => <div key={item.label} className="rounded-xl bg-slate-50 p-3"><p className="flex items-center gap-2 text-xs text-slate-500"><span className={`h-2 w-2 rounded-full ${item.color}`} />{item.label}</p><p className="mt-1 text-xl font-bold">{metrics[item.label === "Serving" ? "serving" : item.label.toLowerCase()] ?? 0}</p></div>)}</div></article>
@@ -408,7 +415,7 @@ function OrganizationAdminPage({ user, onLogout }) {
 
             {path === "/admin/operations" && <CounterManager services={services} busy={busy} onCreate={async (counter) => { setBusy(true); setError(""); setNotice(""); try { await createOrganizationCounter(counter); setNotice("Counter created."); await loadPage(); return true; } catch (submitError) { setError(submitError.message || "Unable to create counter."); return false; } finally { setBusy(false); } }} onUpdate={saveCounterDetails} onDelete={removeCounter} />}
 
-            {path === "/admin/operations" && <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-lg font-bold">Today’s token log</h2><p className="mt-1 text-sm text-slate-500">Tokens issued today in your organization’s local time. Older records remain available in staff history and reports.</p></div><select value={auditFilter} onChange={(event) => setAuditFilter(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"><option value="ALL">All statuses</option>{["WAITING", "CALLED", "SERVING", "COMPLETED", "SKIPPED", "CANCELLED"].map((status) => <option key={status}>{status}</option>)}</select></div>{visibleAudit.length ? <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Token</th><th className="px-5 py-3">Service</th><th className="px-5 py-3">Visitor</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Issued</th></tr></thead><tbody className="divide-y divide-slate-100">{visibleAudit.map((token) => <tr key={token.id}><td className="px-5 py-4 font-bold text-blue-700">{token.tokenNumber}</td><td className="px-5 py-4">{token.service?.name}</td><td className="px-5 py-4">{token.visitor?.name || "Guest"}</td><td className="px-5 py-4">{token.status}</td><td className="px-5 py-4 text-xs text-slate-500">{new Date(token.issuedAt).toLocaleString()}</td></tr>)}</tbody></table></div> : <p className="p-8 text-center text-sm text-slate-500">No tokens match this filter for today.</p>}</section>}
+            {path === "/admin/operations" && <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-lg font-bold">Today’s token log</h2><p className="mt-1 text-sm text-slate-500">Tokens issued today in your organization’s local time. Older records remain available in staff history and reports.</p></div><select value={auditFilter} onChange={(event) => setAuditFilter(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"><option value="ALL">All statuses</option>{["WAITING", "CALLED", "SERVING", "COMPLETED", "SKIPPED", "CANCELLED"].map((status) => <option key={status}>{status}</option>)}</select></div>{visibleAudit.length ? <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Token</th><th className="px-5 py-3">Service</th><th className="px-5 py-3">Visitor</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Issued</th></tr></thead><tbody className="divide-y divide-slate-100">{visibleAudit.map((token) => <tr key={token.id}><td className="px-5 py-4 font-bold text-blue-700">{token.tokenNumber}</td><td className="px-5 py-4">{token.service?.name}</td><td className="px-5 py-4">{token.visitor?.name || "Guest"}</td><td className="px-5 py-4">{token.status}</td><td className="px-5 py-4 text-xs text-slate-500">{formatStoredDateTime(token.issuedAt)}</td></tr>)}</tbody></table></div> : <p className="p-8 text-center text-sm text-slate-500">No tokens match this filter for today.</p>}</section>}
 
             {path === "/admin/operations" && <div className="mt-5"><AuditLogPanel logs={auditLogs} /></div>}
 
@@ -490,8 +497,8 @@ function CounterManager({ services, busy, onCreate, onUpdate, onDelete }) {
 function AuditLogPanel({ logs }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 p-5"><h2 className="text-lg font-bold">Organization audit log</h2><p className="mt-1 text-sm text-slate-500">Recent administrative changes for this organization.</p></div>
-      {logs.length ? <div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Action</th><th className="px-5 py-3">Actor</th><th className="px-5 py-3">Record</th><th className="px-5 py-3">Time</th></tr></thead><tbody className="divide-y divide-slate-100">{logs.map((log) => <tr key={log.id}><td className="px-5 py-4 font-semibold">{log.action.replaceAll("_", " ")}</td><td className="px-5 py-4">{log.actorName || "System"}<div className="text-xs text-slate-500">{log.actorEmail || ""}</div></td><td className="px-5 py-4">{log.entityType}{log.details?.name ? ` · ${log.details.name}` : ""}</td><td className="px-5 py-4 text-xs text-slate-500">{new Date(log.createdAt).toLocaleString()}</td></tr>)}</tbody></table></div> : <p className="p-8 text-center text-sm text-slate-500">No administrative changes have been recorded yet.</p>}
+      <div className="border-b border-slate-100 p-5"><h2 className="text-lg font-bold">Today’s organization audit log</h2><p className="mt-1 text-sm text-slate-500">Administrative changes recorded today in your organization’s local time.</p></div>
+      {logs.length ? <div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Action</th><th className="px-5 py-3">Actor</th><th className="px-5 py-3">Record</th><th className="px-5 py-3">Time</th></tr></thead><tbody className="divide-y divide-slate-100">{logs.map((log) => <tr key={log.id}><td className="px-5 py-4 font-semibold">{log.action.replaceAll("_", " ")}</td><td className="px-5 py-4">{log.actorName || "System"}<div className="text-xs text-slate-500">{log.actorEmail || ""}</div></td><td className="px-5 py-4">{log.entityType}{log.details?.name ? ` · ${log.details.name}` : ""}</td><td className="px-5 py-4 text-xs text-slate-500">{formatStoredDateTime(log.createdAt)}</td></tr>)}</tbody></table></div> : <p className="p-8 text-center text-sm text-slate-500">No administrative changes have been recorded today.</p>}
     </section>
   );
 }

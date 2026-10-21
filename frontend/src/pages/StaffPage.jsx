@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -13,6 +13,7 @@ import {
 } from "../services/api";
 import { downloadStaffHistoryExcel, downloadStaffHistoryPdf } from "../services/staff-report-export";
 import useQueueRealtime from "../hooks/useQueueRealtime";
+import { formatStoredDateTime } from "../utils/dateTime";
 
 const EMPTY_TOKENS = [];
 
@@ -24,6 +25,7 @@ function StaffPage({ user, onLogout }) {
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [processingTokenId, setProcessingTokenId] = useState(null);
+  const autoAcceptingTokenRef = useRef(null);
 
   const loadQueue = async (showRefreshing = false) => {
     try {
@@ -63,8 +65,38 @@ function StaffPage({ user, onLogout }) {
   const waitingTokens = queue?.waitingTokens || EMPTY_TOKENS;
   const currentToken = queue?.currentToken ?? null;
   const acceptedTokens = queue?.acceptedTokens ?? [];
-  const nextToken = waitingTokens[0] ?? null;
+  const nextWaitingToken = waitingTokens[0] ?? null;
+  const nextWaitingTokenId = nextWaitingToken?.id;
+  const currentTokenId = currentToken?.id;
+  const nextToken = acceptedTokens[0] ?? nextWaitingToken;
   const availability = queue?.availability || "OFFLINE";
+
+  useEffect(() => {
+    if (availability !== "ONLINE" || currentTokenId || acceptedTokens.length || !nextWaitingTokenId) {
+      autoAcceptingTokenRef.current = null;
+      return undefined;
+    }
+
+    const candidateId = nextWaitingTokenId;
+    if (autoAcceptingTokenRef.current === candidateId) return undefined;
+    autoAcceptingTokenRef.current = candidateId;
+    let active = true;
+    setProcessingTokenId(candidateId);
+
+    acceptStaffToken(candidateId)
+      .then(() => getStaffQueue())
+      .then((latestQueue) => { if (active) setQueue(latestQueue); })
+      .catch((err) => {
+        if (!active) return;
+        setActionError(err?.message || "Unable to accept the next token automatically.");
+        return getStaffQueue().then((latestQueue) => { if (active) setQueue(latestQueue); }).catch(() => {});
+      })
+      .finally(() => {
+        if (active) setProcessingTokenId((currentId) => currentId === candidateId ? null : currentId);
+      });
+
+    return () => { active = false; };
+  }, [availability, currentTokenId, acceptedTokens.length, nextWaitingTokenId]);
 
   const queueStats = useMemo(() => {
     return {
@@ -86,6 +118,10 @@ function StaffPage({ user, onLogout }) {
       setActionError(
         err?.message || "Unable to start serving this token."
       );
+      // A different staff action or a real-time update may have changed the
+      // queue between render and click. Refresh after a rejected action so the
+      // controls immediately reflect the server's current token state.
+      await loadQueue(true);
     } finally {
       setProcessingTokenId(null);
     }
@@ -116,12 +152,14 @@ function StaffPage({ user, onLogout }) {
   const handleDecision = async (tokenId, action) => {
     try {
       setActionError("");
+      if (action === "accept") autoAcceptingTokenRef.current = tokenId;
       setProcessingTokenId(tokenId);
       if (action === "accept") await acceptStaffToken(tokenId);
       else await rejectStaffToken(tokenId);
       await loadQueue(true);
     } catch (err) {
       setActionError(err?.message || `Unable to ${action} this token.`);
+      await loadQueue(true);
     } finally {
       setProcessingTokenId(null);
     }
@@ -176,8 +214,8 @@ function StaffPage({ user, onLogout }) {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-slate-50 px-6 py-12">
-        <div className="mx-auto max-w-6xl">
+      <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
+        <div className="mx-auto max-w-7xl">
           <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
             <p className="text-sm font-medium text-slate-600">
               Loading your service queue...
@@ -189,8 +227,8 @@ function StaffPage({ user, onLogout }) {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-10">
-      <div className="mx-auto max-w-6xl space-y-8">
+    <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-7xl space-y-7">
 
         {/* Header */}
         <section className="space-y-5">
@@ -439,7 +477,7 @@ function StaffPage({ user, onLogout }) {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => handleDecision(token.id, "accept")} disabled={queue?.availability !== "ONLINE" || Boolean(processingTokenId)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Accept</button>
+                    <button type="button" onClick={() => handleDecision(token.id, "accept")} disabled={queue?.availability !== "ONLINE" || Boolean(currentToken) || acceptedTokens.length > 0 || index > 0 || Boolean(processingTokenId)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{processingTokenId === token.id ? "Accepting..." : "Accept"}</button>
                     <button type="button" onClick={() => handleDecision(token.id, "reject")} disabled={queue?.availability !== "ONLINE" || Boolean(processingTokenId)} className="rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50">Mark skipped</button>
                   </div>
                 </div>
@@ -447,24 +485,16 @@ function StaffPage({ user, onLogout }) {
             </div>
           )}
 
-          <div className="flex flex-col gap-3 border-t border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-t border-slate-100 p-5">
             <p className="text-sm text-slate-500">
               {currentToken
-                ? "Complete the current token before calling the next visitor."
-                : nextToken
-                  ? `Ready to call ${nextToken.tokenNumber}.`
-                  : "No waiting visitors to call."}
+                ? "Complete the current token before the next visitor is accepted."
+                : acceptedTokens.length
+                  ? `${acceptedTokens[0].tokenNumber} is accepted and ready to serve.`
+                  : nextWaitingToken
+                    ? `${nextWaitingToken.tokenNumber} will be accepted automatically in queue order.`
+                    : "No waiting visitors to call."}
             </p>
-            <button
-              type="button"
-              onClick={() => nextToken && handleServeToken(nextToken.id)}
-              disabled={queue?.availability !== "ONLINE" || !nextToken || Boolean(currentToken) || acceptedTokens.length > 0 || Boolean(processingTokenId)}
-              className="rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {processingTokenId
-                ? "Calling..."
-                : "Next"}
-            </button>
           </div>
         </section>
 
@@ -481,18 +511,96 @@ function StaffPage({ user, onLogout }) {
   );
 }
 
+function createHistoryMonthOptions(timezone = "Asia/Kolkata") {
+  const current = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(new Date()).map(({ type, value }) => [type, value]));
+  const currentYear = Number(current.year);
+  const currentMonth = Number(current.month);
+  return Array.from({ length: 12 }, (_, index) => {
+    const date = new Date(Date.UTC(currentYear, currentMonth - 1 - index, 1));
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+      timeZone: "UTC",
+      year: "numeric",
+      month: "2-digit",
+    }).formatToParts(date).map(({ type, value }) => [type, value]));
+    return {
+      value: `${parts.year}-${parts.month}`,
+      label: new Intl.DateTimeFormat(undefined, { timeZone: "UTC", month: "long", year: "numeric" }).format(date),
+    };
+  });
+}
+
 function StaffHistoryPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [selectedPeriod, setSelectedPeriod] = useState("today");
+  const availableMonths = data?.availableMonths;
+  const historyTimezone = data?.timezone;
+  const monthOptions = useMemo(() => {
+    if (Array.isArray(availableMonths)) {
+      return availableMonths.map((value) => ({
+        value,
+        label: new Intl.DateTimeFormat(undefined, { timeZone: "UTC", month: "long", year: "numeric" })
+          .format(new Date(`${value}-01T00:00:00.000Z`)),
+      }));
+    }
+    return createHistoryMonthOptions(historyTimezone);
+  }, [availableMonths, historyTimezone]);
+
   useEffect(() => {
     let active = true;
-    getStaffHistory().then((result) => { if (active) setData(result); })
+    getStaffHistory(selectedPeriod === "today" ? null : selectedPeriod)
+      .then((result) => { if (active) setData(result); })
       .catch((loadError) => { if (active) setError(loadError.message || "Unable to load history."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
-  return <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6"><div className="mx-auto max-w-6xl"><header className="mb-6 flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-bold uppercase tracking-widest text-blue-700">Staff workspace</p><h1 className="mt-1 text-3xl font-bold">Task History</h1><p className="mt-1 text-sm text-slate-500">{data?.service?.name || "Assigned service"} · {data?.counter?.label || "Assigned counter"}</p></div><div className="flex flex-wrap items-center gap-2">{!loading && data && <><button type="button" onClick={() => downloadStaffHistoryPdf(data)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">Download PDF</button><button type="button" onClick={() => downloadStaffHistoryExcel(data)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">Download Excel</button></>}<Link to="/staff" className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white">Go Back</Link></div></header>{error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}{loading ? <p className="rounded-2xl bg-white p-8 text-center text-slate-500">Loading shift history…</p> : <><section className="mb-5 grid gap-4 sm:grid-cols-3">{[["Completed", data?.metrics?.completed], ["Skipped", data?.metrics?.skipped], ["Average handling", data?.metrics?.averageHandlingMinutes == null ? "—" : `${data.metrics.averageHandlingMinutes} min`]].map(([label, value]) => <article key={label} className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold">{value ?? 0}</p></article>)}</section><section className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><h2 className="border-b border-slate-100 p-5 font-bold">Counter activity</h2>{data?.history?.length ? <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Token</th><th className="px-5 py-3">Visitor</th><th className="px-5 py-3">Result</th><th className="px-5 py-3">Handling</th><th className="px-5 py-3">Issued</th></tr></thead><tbody className="divide-y divide-slate-100">{data.history.map((token) => <tr key={token.id}><td className="px-5 py-4 font-bold text-blue-700">{token.tokenNumber}</td><td className="px-5 py-4">{token.visitorName}</td><td className="px-5 py-4">{token.status === "SKIPPED" ? "SKIPPED" : token.status}</td><td className="px-5 py-4">{token.handlingMinutes == null ? "—" : `${token.handlingMinutes} min`}</td><td className="px-5 py-4 text-xs text-slate-500">{new Date(token.issuedAt).toLocaleString()}</td></tr>)}</tbody></table></div> : <p className="p-10 text-center text-sm text-slate-500">No tokens have been processed at this counter yet.</p>}</section></>}</div></main>;
+  }, [selectedPeriod]);
+
+  const periodLabel = selectedPeriod === "today"
+    ? "Today"
+    : monthOptions.find((month) => month.value === selectedPeriod)?.label || selectedPeriod;
+  const exportData = data ? { ...data, periodLabel } : null;
+
+  return <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-7xl">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-bold uppercase tracking-widest text-blue-700">Staff workspace</p>
+          <h1 className="mt-1 text-3xl font-bold">Task History</h1>
+          <p className="mt-1 text-sm text-slate-500">{data?.service?.name || "Assigned service"} · {data?.counter?.label || "Assigned counter"}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-sm font-semibold text-slate-600">
+            <span className="sr-only">Filter task history by day or month</span>
+            <select value={selectedPeriod} onChange={(event) => { setLoading(true); setError(""); setSelectedPeriod(event.target.value); }} className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-medium text-slate-700 shadow-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100">
+              <option value="today">Today</option>
+              {monthOptions.map((month) => <option key={month.value} value={month.value}>{month.label}</option>)}
+            </select>
+          </label>
+          {!loading && exportData && <>
+            <button type="button" onClick={() => downloadStaffHistoryPdf(exportData)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">Download PDF</button>
+            <button type="button" onClick={() => downloadStaffHistoryExcel(exportData)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:text-blue-700">Download Excel</button>
+          </>}
+          <Link to="/staff" className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white">Go Back</Link>
+        </div>
+      </header>
+      <p className="mb-4 text-sm text-slate-500">Showing completed and skipped tokens for {periodLabel.toLowerCase()}.</p>
+      {error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
+      {loading ? <p className="rounded-2xl bg-white p-8 text-center text-slate-500">Loading task history…</p> : <>
+        <section className="mb-5 grid gap-4 sm:grid-cols-3">
+          {[["Completed", data?.metrics?.completed], ["Skipped", data?.metrics?.skipped], ["Average handling", data?.metrics?.averageHandlingMinutes == null ? "—" : `${data.metrics.averageHandlingMinutes} min`]].map(([label, value]) => <article key={label} className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold">{value ?? 0}</p></article>)}
+        </section>
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <h2 className="border-b border-slate-100 p-5 font-bold">Counter activity</h2>
+          {data?.history?.length ? <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Token</th><th className="px-5 py-3">Visitor</th><th className="px-5 py-3">Result</th><th className="px-5 py-3">Handling</th><th className="px-5 py-3">Issued</th></tr></thead><tbody className="divide-y divide-slate-100">{data.history.map((token) => <tr key={token.id}><td className="px-5 py-4 font-bold text-blue-700">{token.tokenNumber}</td><td className="px-5 py-4">{token.visitorName}</td><td className="px-5 py-4">{token.status}</td><td className="px-5 py-4">{token.handlingMinutes == null ? "—" : `${token.handlingMinutes} min`}</td><td className="px-5 py-4 text-xs text-slate-500">{formatStoredDateTime(token.issuedAt)}</td></tr>)}</tbody></table></div> : <p className="p-10 text-center text-sm text-slate-500">No tokens were completed or skipped during {periodLabel.toLowerCase()}.</p>}
+        </section>
+      </>}
+    </div>
+  </main>;
 }
 
 function StaffProfilePage({ user, onLogout }) {

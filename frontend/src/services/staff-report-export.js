@@ -1,9 +1,12 @@
 const safeText = (value) => String(value ?? "—").replace(/[\r\n\t]+/g, " ").trim();
 
+import { formatStoredDateTime } from "../utils/dateTime";
+
 const reportRows = (report = {}) => [
   ["QueueEase — Staff History Report"],
   ["Service", safeText(report.service?.name)],
   ["Counter", [report.counter?.label, report.counter?.location].filter(Boolean).join(" · ") || "—"],
+  ["Period", safeText(report.periodLabel || "Today")],
   ["Generated", new Date().toLocaleString()],
   [],
   ["Completed", report.metrics?.completed ?? 0],
@@ -16,7 +19,7 @@ const reportRows = (report = {}) => [
     safeText(token.visitorName),
     safeText(token.status === "SKIPPED" ? "SKIPPED" : token.status),
     token.handlingMinutes ?? "—",
-    token.issuedAt ? new Date(token.issuedAt).toLocaleString() : "—",
+    token.issuedAt ? formatStoredDateTime(token.issuedAt) : "—",
   ]),
 ];
 
@@ -135,6 +138,7 @@ const pdfLines = (report) => {
     "QueueEase - Staff History Report",
     `Service: ${safeText(report.service?.name)}`,
     `Counter: ${[report.counter?.label, report.counter?.location].filter(Boolean).join(" - ") || "—"}`,
+    `Period: ${safeText(report.periodLabel || "Today")}`,
     `Generated: ${new Date().toLocaleString()}`,
     `Completed: ${report.metrics?.completed ?? 0}    Skipped: ${report.metrics?.skipped ?? 0}    Average handling: ${report.metrics?.averageHandlingMinutes ?? "—"} min`,
     "",
@@ -146,15 +150,15 @@ const pdfLines = (report) => {
     safeText(token.visitorName).slice(0, 23).padEnd(23),
     safeText(token.status === "SKIPPED" ? "SKIPPED" : token.status).slice(0, 11).padEnd(11),
     String(token.handlingMinutes ?? "—").slice(0, 5).padStart(5),
-    token.issuedAt ? new Date(token.issuedAt).toLocaleString() : "—",
+    token.issuedAt ? formatStoredDateTime(token.issuedAt) : "—",
   ].join("  "));
   return [...header, ...rows];
 };
 
 export function downloadStaffHistoryPdf(report) {
   const allLines = pdfLines(report);
-  const repeatedHeader = allLines.slice(0, 8);
-  const rows = allLines.slice(8);
+  const repeatedHeader = allLines.slice(0, 9);
+  const rows = allLines.slice(9);
   const pages = [];
   const bodyLimit = 47;
   for (let index = 0; index < rows.length; index += bodyLimit) {

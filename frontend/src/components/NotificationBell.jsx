@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNotifications } from "../context/useNotifications";
+import { formatStoredDate, getCurrentStoredClock } from "../utils/dateTime";
 
 export default function NotificationBell() {
   const {
@@ -73,7 +74,7 @@ export default function NotificationBell() {
       return "";
     }
 
-    const now = new Date();
+    const now = getCurrentStoredClock();
 
     const difference =
       now.getTime() - date.getTime();
@@ -110,14 +111,7 @@ export default function NotificationBell() {
       return `${days}d ago`;
     }
 
-    return date.toLocaleDateString(
-      undefined,
-      {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }
-    );
+    return formatStoredDate(date);
   };
 
   // ------------------------------------------------------------
@@ -146,14 +140,7 @@ export default function NotificationBell() {
   return (
     <div
       ref={containerRef}
-      className="
-        fixed
-        right-4
-        top-[76px]
-        z-[100]
-        sm:right-6
-        sm:top-[72px]
-      "
+      className="absolute right-4 top-full z-[100] mt-2 sm:right-6 lg:right-8"
     >
       {/* ======================================================
           BELL BUTTON
@@ -167,8 +154,8 @@ export default function NotificationBell() {
         className="
           relative
           flex
-          h-11
-          w-11
+          h-10
+          w-10
           items-center
           justify-center
           rounded-full

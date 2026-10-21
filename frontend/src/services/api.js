@@ -251,8 +251,9 @@ export async function updateMyStaffAvailability(availability) {
   return apiRequest("/staff/availability", { method: "PATCH", body: JSON.stringify({ availability }) });
 }
 
-export function getStaffHistory() {
-  return apiRequest("/staff/history");
+export function getStaffHistory(month = null) {
+  const query = month ? `?month=${encodeURIComponent(month)}` : "";
+  return apiRequest(`/staff/history${query}`);
 }
 
 export function acceptStaffToken(tokenId) {
