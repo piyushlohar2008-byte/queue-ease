@@ -34,6 +34,42 @@ export function getEmailTransportStatus() {
   return emailTransportStatus;
 }
 
+const escapeHtml = (value) => value.replace(/[&<>"']/g, (character) => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+}[character]));
+
+export async function sendOrganizationInquiryEmail(recipients, inquiry) {
+  if (!transporter) throw new Error("SMTP is not configured.");
+  if (!recipients.length) throw new Error("No platform administrator email addresses are configured.");
+
+  const fields = [
+    ["Organization", inquiry.organizationName],
+    ["Sector", inquiry.sector],
+    ["Description", inquiry.description],
+    ["Address", inquiry.address],
+    ["Contact person", inquiry.contactPerson],
+    ["Email", inquiry.email],
+    ["Phone", inquiry.phone],
+  ];
+  const text = ["A new organization inquiry was submitted through QueueEase.", "", ...fields.flatMap(([label, value]) => [`${label}:`, value, ""])].join("\n");
+  const html = fields.map(([label, value]) => `<tr><th align="left" style="padding:8px 12px;border-bottom:1px solid #e2e8f0;vertical-align:top">${escapeHtml(label)}</th><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;white-space:pre-wrap">${escapeHtml(value)}</td></tr>`).join("");
+
+  const result = await transporter.sendMail({
+    from: process.env.EMAIL_FROM,
+    to: recipients.join(", "),
+    replyTo: inquiry.email,
+    subject: "New QueueEase organization inquiry",
+    text,
+    html: `<div style="font-family:Arial,sans-serif;max-width:720px;margin:auto;padding:24px;color:#0f172a"><h2 style="color:#1d4ed8">New organization inquiry</h2><p>A prospective organization submitted this inquiry through QueueEase.</p><table style="width:100%;border-collapse:collapse">${html}</table></div>`,
+  });
+  emailTransportStatus = "ready";
+  return result;
+}
+
 export const sendPasswordResetEmail = async (email, resetUrl) => {
   if (!transporter) throw new Error("SMTP is not configured.");
   try {

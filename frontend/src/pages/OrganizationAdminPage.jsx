@@ -16,6 +16,7 @@ import {
   updateOrganizationCounter,
   updateStaffAssignment,
   updateStaffStatus,
+  deleteStaffAccount,
   deleteOrganizationService,
   deleteOrganizationCounter,
 } from "../services/api";
@@ -24,7 +25,6 @@ const pages = [
   ["/admin/dashboard", "Dashboard"],
   ["/admin/staff-management", "Staff Management"],
   ["/admin/operations", "Operations & Services"],
-  ["/admin/profile", "My Profile"],
 ];
 
 const defaultSchedule = { days: [1, 2, 3, 4, 5], openTime: "09:00", closeTime: "17:00", queueCutoffTime: "", closedDates: [] };
@@ -96,6 +96,7 @@ function OrganizationAdminPage({ user }) {
   const [auditFilter, setAuditFilter] = useState("ALL");
   const [staffSearch, setStaffSearch] = useState("");
   const [staffStatusFilter, setStaffStatusFilter] = useState("ALL");
+  const [confirmDeleteStaffId, setConfirmDeleteStaffId] = useState("");
 
   const loadPage = useCallback(async () => {
     try {
@@ -259,6 +260,17 @@ function OrganizationAdminPage({ user }) {
     finally { setBusy(false); }
   };
 
+  const removeStaffAccount = async (person) => {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await deleteStaffAccount(person.id);
+      setConfirmDeleteStaffId("");
+      setNotice(result.message || `${person.name}'s staff account was permanently deleted.`);
+      await loadPage();
+    } catch (submitError) { setError(submitError.message || "Unable to delete staff account."); }
+    finally { setBusy(false); }
+  };
+
   const handleChangePassword = async (event) => {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
@@ -361,13 +373,17 @@ function OrganizationAdminPage({ user }) {
                     const assignment = person.staffAssignments?.[0];
                     const assignedService = services.find((service) => service.id === assignment?.service?.id);
                     const activeCounters = assignedService?.counters?.filter((counter) => counter.status === "ACTIVE") ?? [];
-                    return <article key={person.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div><p className="font-semibold">{person.name}</p><p className="text-sm text-slate-500">{person.email}</p><p className="mt-1 text-xs text-slate-600">{assignment?.service?.name || "No service"}{assignment?.counter?.label ? ` · ${assignment.counter.label}` : ""}{assignment?.counter?.location ? ` · ${assignment.counter.location}` : ""} · {person.status}</p></div>
-                      <div className="flex flex-wrap items-center gap-3">
-                        <label className="text-xs font-semibold text-slate-600">Change service<select aria-label={`Change service for ${person.name}`} value={assignment?.service?.id || ""} disabled={busy || person.status !== "ACTIVE"} onChange={(event) => void changeStaffService(person, event.target.value)} className="ml-2 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm font-normal"><option value="" disabled>Choose service</option>{services.filter((item) => item.status === "ACTIVE").map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}</select></label>
-                        {assignment?.service && <label className="text-xs font-semibold text-slate-600">Change counter<select aria-label={`Change counter for ${person.name}`} value={assignment.counter?.id || ""} disabled={busy || person.status !== "ACTIVE"} onChange={(event) => void changeStaffCounter(person, event.target.value)} className="ml-2 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm font-normal"><option value="">No specific counter</option>{activeCounters.map((counter) => <option key={counter.id} value={counter.id}>{counter.label}{counter.location ? ` · ${counter.location}` : ""}</option>)}</select></label>}
-                        <button type="button" disabled={busy} onClick={() => void toggleStaffStatus(person)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${person.status === "ACTIVE" ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>{person.status === "ACTIVE" ? "Deactivate" : "Reactivate"}</button>
+                    return <article key={person.id} className="flex w-full min-w-0 flex-col gap-3 py-4">
+                      <div className="w-full min-w-0"><p className="break-words font-semibold">{person.name}</p><p className="break-words text-sm text-slate-500">{person.email}</p><p className="mt-1 break-words text-xs text-slate-600">{assignment?.service?.name || "No service"}{assignment?.counter?.label ? ` · ${assignment.counter.label}` : ""}{assignment?.counter?.location ? ` · ${assignment.counter.location}` : ""} · {person.status}</p></div>
+                      <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 sm:items-end">
+                        <label className="block min-w-0 text-xs font-semibold text-slate-600">Change service<select aria-label={`Change service for ${person.name}`} value={assignment?.service?.id || ""} disabled={busy || person.status !== "ACTIVE"} onChange={(event) => void changeStaffService(person, event.target.value)} className="mt-1 block w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm font-normal"><option value="" disabled>Choose service</option>{services.filter((item) => item.status === "ACTIVE").map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}</select></label>
+                        {assignment?.service && <label className="block min-w-0 text-xs font-semibold text-slate-600">Change counter<select aria-label={`Change counter for ${person.name}`} value={assignment.counter?.id || ""} disabled={busy || person.status !== "ACTIVE"} onChange={(event) => void changeStaffCounter(person, event.target.value)} className="mt-1 block w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm font-normal"><option value="">No specific counter</option>{activeCounters.map((counter) => <option key={counter.id} value={counter.id}>{counter.label}{counter.location ? ` · ${counter.location}` : ""}</option>)}</select></label>}
+                        <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                          <button type="button" disabled={busy} onClick={() => void toggleStaffStatus(person)} className={`w-fit self-start rounded-lg px-3 py-1.5 text-xs font-semibold ${person.status === "ACTIVE" ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}`}>{person.status === "ACTIVE" ? "Deactivate" : "Reactivate"}</button>
+                          <button type="button" disabled={busy} onClick={() => setConfirmDeleteStaffId(confirmDeleteStaffId === person.id ? "" : person.id)} className="w-fit rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50">Delete account</button>
+                        </div>
                       </div>
+                      {confirmDeleteStaffId === person.id && <div className="w-full rounded-xl border border-rose-200 bg-rose-50 p-3" role="alert"><p className="text-sm font-semibold text-rose-900">Permanently delete {person.name}’s staff account?</p><p className="mt-1 text-xs leading-5 text-rose-800">The account and its sign-in access will be removed. Queue history will remain, and the staff member’s account reference will be detached. This cannot be undone. A staff member currently serving a token must finish it before deletion.</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => void removeStaffAccount(person)} className="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? "Deleting…" : "Permanently delete account"}</button><button type="button" disabled={busy} onClick={() => setConfirmDeleteStaffId("")} className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Cancel</button></div></div>}
                     </article>;
                   })}</div> : <p className="py-12 text-center text-sm text-slate-500">{staff.length ? "No staff match your search or status filter." : "No staff accounts yet."}</p>}
                 </section>

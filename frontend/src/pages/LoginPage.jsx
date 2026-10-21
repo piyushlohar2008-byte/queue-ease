@@ -298,6 +298,12 @@ function LoginPage({ onAuthSuccess }) {
                   ? "Enter your details to create your visitor account."
                   : "Sign in to access your digital queue portal."}
               </p>
+              <p className="mt-3 text-sm text-slate-600">
+                Represent a college or organization?{" "}
+                <Link to="/register-organization" className="font-semibold text-blue-700 hover:underline focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                  Send us an inquiry
+                </Link>
+              </p>
             </div>
 
             <fieldset className="mb-6">
@@ -433,12 +439,14 @@ function LoginPage({ onAuthSuccess }) {
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold">Security check</p>
-                      <p className="mt-1 text-xs text-slate-500">Solve the quick math check to continue.</p>
+                      <p className="mt-1 text-xs text-slate-500">Enter the 6 characters shown below. The challenge expires in 5 minutes.</p>
                     </div>
                     <button type="button" onClick={() => void refreshCaptcha()} disabled={captchaLoading || isSubmitting} className="text-xs font-semibold text-blue-700 disabled:opacity-50">New code</button>
                   </div>
-                  <div aria-label="CAPTCHA code" className="mt-3 select-none rounded-xl border border-dashed border-slate-300 bg-white px-4 py-3 text-center font-mono text-xl font-bold tracking-[0.35em] text-slate-800">{captchaLoading ? "Loading…" : captcha.challenge || "Unavailable"}</div>
-                    <label htmlFor="registerCaptcha" className="mt-3 block text-sm font-semibold">Answer<input id="registerCaptcha" inputMode="numeric" pattern="[0-9]*" value={captchaAnswer} onChange={(event) => setCaptchaAnswer(event.target.value.replace(/\D/g, "").slice(0, 3))} required maxLength={3} autoComplete="off" disabled={isSubmitting || captchaLoading || !captcha.challengeId} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-mono tracking-widest" /></label>
+                  <div className="mt-3 flex min-h-[72px] items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-white px-4 py-2">
+                    {captchaLoading ? <span role="status" className="text-sm text-slate-500">Loading CAPTCHA…</span> : captcha.challenge ? <img src={captcha.challenge} alt="CAPTCHA image. Enter the six letters and numbers shown." className="h-[72px] w-[250px] max-w-full select-none" draggable="false" /> : <span className="text-sm text-slate-500">CAPTCHA unavailable</span>}
+                  </div>
+                    <label htmlFor="registerCaptcha" className="mt-3 block text-sm font-semibold">Enter characters<input id="registerCaptcha" type="text" inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck="false" pattern="[A-HJ-NP-Z2-9]{6}" value={captchaAnswer} onChange={(event) => setCaptchaAnswer(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, 6))} required minLength={6} maxLength={6} autoComplete="off" disabled={isSubmitting || captchaLoading || !captcha.challengeId} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-mono tracking-[0.3em] uppercase" /></label>
                 </div>
               )}
 

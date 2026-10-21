@@ -520,6 +520,12 @@ function VisitorPage() {
     setTokenGenerationError("");
   };
 
+  const currentStep = selectedSubOrganization
+    ? 3
+    : selectedMainOrganization
+      ? 2
+      : 1;
+
   // =========================================================
   // UI
   // =========================================================
@@ -547,28 +553,33 @@ function VisitorPage() {
           </p>
         </div>
 
-        {!currentGeneratedToken && <div className="mb-7 flex flex-wrap items-center gap-2" aria-label="Token creation progress">
-          {[
-            ["Organization", true, () => { if (selectedMainOrganization) handleBackToMainOrganizations(); }],
-            ["Location", Boolean(selectedMainOrganization), () => { if (selectedMainOrganization) handleBackToSubOrganizations(); }],
-            ["Service", Boolean(selectedSubOrganization), () => {}],
-          ].map(([label, available, onClick], index) => (
-            <div key={label} className="flex items-center gap-2">
-              <button type="button" disabled={!available} onClick={onClick} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${available ? "bg-blue-100 text-blue-800 hover:bg-blue-200" : "bg-slate-100 text-slate-400"}`}>
-                {index + 1}. {label}
-              </button>
-              {index < 2 && <span className="text-xs text-slate-300" aria-hidden="true">›</span>}
-            </div>
-          ))}
-          {(selectedMainOrganization || selectedSubOrganization) && <span className="ml-auto text-xs text-slate-500">{[selectedMainOrganization?.name, selectedSubOrganization?.name].filter(Boolean).join(" / ")}</span>}
-        </div>}
+        {!currentGeneratedToken && <nav className="mb-7 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Token creation progress">
+          <ol className="grid grid-cols-3 gap-2">
+            {[
+              ["Organization", true, () => { if (selectedMainOrganization) handleBackToMainOrganizations(); }],
+              ["Location", Boolean(selectedMainOrganization), () => { if (selectedMainOrganization) handleBackToSubOrganizations(); }],
+              ["Service", Boolean(selectedSubOrganization), () => {}],
+            ].map(([label, available, onClick], index) => {
+              const step = index + 1;
+              const isCurrent = step === currentStep;
+              const isComplete = step < currentStep;
+              return <li key={label} className="min-w-0">
+                        <button type="button" aria-current={isCurrent ? "step" : undefined} disabled={!available} onClick={onClick} className={`flex min-h-12 w-full min-w-0 items-center gap-2 rounded-xl border px-2 py-2 text-left text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed sm:gap-3 sm:px-3 sm:text-sm ${isCurrent ? "border-blue-600 bg-blue-600 text-white shadow-sm" : isComplete ? "border-blue-100 bg-blue-50 text-blue-800 hover:bg-blue-100" : "border-slate-200 bg-slate-50 text-slate-400"}`}>
+                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs ${isCurrent ? "bg-white/20 text-white" : isComplete ? "bg-blue-100 text-blue-700" : "bg-white text-slate-400"}`}>{isComplete ? "✓" : step}</span>
+                  <span className="truncate">{label}</span>
+                </button>
+              </li>;
+            })}
+          </ol>
+          {(selectedMainOrganization || selectedSubOrganization) && <p className="mt-3 truncate text-xs text-slate-500 sm:text-sm">{[selectedMainOrganization?.name, selectedSubOrganization?.name].filter(Boolean).join(" / ")}</p>}
+        </nav>}
 
         {/* ===================================================
             GENERATED TOKEN
         =================================================== */}
 
         {currentGeneratedToken ? (
-          <section className="mx-auto max-w-xl rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm sm:p-9">
+          <section className="mx-auto max-w-2xl overflow-hidden rounded-3xl border border-emerald-200 bg-white p-5 text-center shadow-panel sm:p-8">
 
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-700">
               ✓
@@ -582,53 +593,55 @@ function VisitorPage() {
               Your queue token
             </h2>
 
-            <div className="my-6 rounded-xl bg-slate-50 px-4 py-6">
-              <p className="text-sm text-slate-500">
+            <div className="relative isolate my-6 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b1530] via-[#172b66] to-[#315af5] px-4 py-7 text-white shadow-lg shadow-blue-950/15 sm:py-9">
+              <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 -z-10 size-48 rounded-full bg-cyan-300/15 blur-3xl" />
+              <p className="text-xs font-semibold uppercase tracking-[.18em] text-blue-100">
                 Token number
               </p>
 
-              <p className="mt-1 text-4xl font-extrabold tracking-wider text-blue-700">
+              <p className="mt-2 break-words text-5xl font-black tracking-tight text-white sm:text-6xl">
                 {currentGeneratedToken.tokenNumber}
               </p>
+              <p className="mt-2 break-words text-sm text-blue-100">{currentGeneratedToken.serviceName || "Queue token"}</p>
             </div>
 
             <div className="space-y-3 text-left">
 
-              <div className="flex justify-between gap-4 border-b border-slate-100 pb-3">
+              <div className="flex min-w-0 flex-col gap-1 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <span className="text-slate-500">
                   Main Organization
                 </span>
 
-                <span className="text-right font-semibold">
+                <span className="min-w-0 break-words font-semibold sm:text-right">
                   {currentGeneratedToken.mainOrganizationName ||
                     "—"}
                 </span>
               </div>
 
-              <div className="flex justify-between gap-4 border-b border-slate-100 pb-3">
+              <div className="flex min-w-0 flex-col gap-1 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <span className="text-slate-500">
                   Sub-Organization
                 </span>
 
-                <span className="text-right font-semibold">
+                <span className="min-w-0 break-words font-semibold sm:text-right">
                   {currentGeneratedToken.organizationName ||
                     "—"}
                 </span>
               </div>
 
-              <div className="flex justify-between gap-4 border-b border-slate-100 pb-3">
+              <div className="flex min-w-0 flex-col gap-1 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <span className="text-slate-500">
                   Service
                 </span>
 
-                <span className="text-right font-semibold">
+                <span className="min-w-0 break-words font-semibold sm:text-right">
                   {currentGeneratedToken.serviceName || "—"}
                 </span>
               </div>
 
-              {currentGeneratedToken.counter?.label && <div className="flex justify-between gap-4 border-b border-slate-100 pb-3"><span className="text-slate-500">Counter</span><span className="text-right font-semibold">{currentGeneratedToken.counter.label}{currentGeneratedToken.counter.location ? <span className="block text-xs font-normal text-slate-500">{currentGeneratedToken.counter.location}</span> : null}</span></div>}
+              {currentGeneratedToken.counter?.label && <div className="flex min-w-0 flex-col gap-1 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"><span className="text-slate-500">Counter</span><span className="min-w-0 break-words font-semibold sm:text-right">{currentGeneratedToken.counter.label}{currentGeneratedToken.counter.location ? <span className="block text-xs font-normal text-slate-500">{currentGeneratedToken.counter.location}</span> : null}</span></div>}
 
-              <div className="flex justify-between gap-4 border-b border-slate-100 pb-3">
+              <div className="flex min-w-0 flex-col gap-1 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <span className="text-slate-500">
                   Estimated wait
                 </span>
@@ -639,7 +652,7 @@ function VisitorPage() {
                 </span>
               </div>
 
-              <div className="flex justify-between gap-4">
+              <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <span className="text-slate-500">
                   Status
                 </span>
@@ -683,7 +696,7 @@ function VisitorPage() {
 
             {!selectedMainOrganization && (
               <section>
-                <div className="mb-6 rounded-2xl bg-blue-50 p-5 sm:p-6">
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 p-5 sm:p-6">
                   <Link
                     to="/my-tokens"
                     className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-900 transition hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
@@ -856,7 +869,7 @@ function VisitorPage() {
 
                   {/* SELECTED MAIN ORGANIZATION */}
 
-                  <div className="mb-7 rounded-2xl bg-blue-50 p-5">
+                  <div className="mb-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 p-5">
 
                     <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
                       Selected Main Organization
@@ -916,10 +929,10 @@ function VisitorPage() {
 
                   {/* SUB-ORGANIZATION LIST */}
 
-                  <div className="space-y-3">
+                  <div className="grid gap-3 md:grid-cols-2">
 
                     {subOrganizationsLoading ? (
-                      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
+                      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center md:col-span-2">
 
                         <p className="font-semibold text-slate-700">
                           Loading sub-organizations...
@@ -932,7 +945,7 @@ function VisitorPage() {
 
                       </div>
                     ) : subOrganizationsError ? (
-                      <div className="rounded-xl border border-red-200 bg-white p-8 text-center">
+                      <div className="rounded-xl border border-red-200 bg-white p-8 text-center md:col-span-2">
 
                         <p className="font-semibold text-red-700">
                           Unable to load sub-organizations
@@ -977,7 +990,7 @@ function VisitorPage() {
                                   organization
                                 )
                               }
-                              className="w-full rounded-xl border border-slate-200 bg-white p-5 text-left transition hover:border-blue-300 hover:shadow-sm"
+                              className="w-full min-w-0 rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                             >
                               <div className="flex items-start gap-4">
 
@@ -991,7 +1004,7 @@ function VisitorPage() {
 
                                   <div className="flex flex-wrap items-center justify-between gap-2">
 
-                                    <h3 className="font-bold text-slate-900">
+                                    <h3 className="break-words font-bold text-slate-900">
                                       {organization.name}
                                     </h3>
 
@@ -1001,7 +1014,7 @@ function VisitorPage() {
 
                                   </div>
 
-                                  <p className="mt-1 text-sm leading-6 text-slate-600">
+                                  <p className="mt-1 break-words text-sm leading-6 text-slate-600">
                                     {organization.description ||
                                       "No description available."}
                                   </p>
@@ -1030,7 +1043,7 @@ function VisitorPage() {
                         }
                       )
                     ) : (
-                      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+                      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center md:col-span-2">
 
                         <p className="font-semibold text-slate-700">
                           No sub-organizations found
@@ -1057,7 +1070,7 @@ function VisitorPage() {
 
                   {/* SERVICES HEADER */}
 
-                  <div className="mb-7 rounded-2xl bg-blue-50 p-5">
+                  <div className="mb-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 p-5">
 
                     <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-blue-600">
 
@@ -1105,7 +1118,7 @@ function VisitorPage() {
 
                   {/* SERVICES */}
 
-                  <div className="space-y-3">
+                  <div className="space-y-5">
 
                     {servicesLoading ? (
                       <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
@@ -1146,6 +1159,7 @@ function VisitorPage() {
                       </div>
                     ) : availableServices.length > 0 ? (
                       <>
+                        <div className="grid gap-3 sm:grid-cols-2">
                         {availableServices.map((service) => {
                           const isSelected =
                             selectedService?.id ===
@@ -1160,7 +1174,7 @@ function VisitorPage() {
                                 setSelectedService(service);
                                 setSelectedCounterId(service.recommendedCounterId || (service.counters?.length === 1 ? service.counters[0].id : ""));
                               }}
-                              className={`w-full rounded-xl border bg-white p-4 text-left transition ${
+                              className={`w-full min-w-0 rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
                                 isSelected
                                   ? "border-blue-500 ring-2 ring-blue-100"
                                   : "border-slate-200 hover:border-blue-300"
@@ -1168,12 +1182,12 @@ function VisitorPage() {
                             >
                               <div className="flex items-start justify-between gap-3">
 
-                                <div>
-                                  <h3 className="font-bold text-slate-900">
+                                <div className="min-w-0">
+                                  <h3 className="break-words font-bold text-slate-900">
                                     {service.name}
                                   </h3>
 
-                                  <p className="mt-1 text-sm leading-6 text-slate-600">
+                                  <p className="mt-1 break-words text-sm leading-6 text-slate-600">
                                     {service.description ||
                                       "No description available."}
                                   </p>
@@ -1214,6 +1228,7 @@ function VisitorPage() {
                             </button>
                           );
                         })}
+                        </div>
 
                         {selectedService?.counters?.length > 0 && (
                           <label className="block rounded-xl border border-slate-200 bg-white p-4 text-sm font-semibold text-slate-800">

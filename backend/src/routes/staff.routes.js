@@ -10,6 +10,7 @@ import {
   getStaffHistory,
   updateStaffAssignment,
   updateStaffStatus,
+  deleteStaffAccount,
   updateStaffAvailability,
 } from "../controllers/staff.controller.js";
 import { authenticateToken } from "../middleware/auth.middleware.js";
@@ -21,6 +22,7 @@ router.get("/", authenticateToken, getStaff);
 router.post("/", authenticateToken, createStaff);
 router.patch("/:staffId/assignment", authenticateToken, updateStaffAssignment);
 router.patch("/:staffId/status", authenticateToken, updateStaffStatus);
+router.delete("/:staffId", authenticateToken, deleteStaffAccount);
 router.patch("/availability", authenticateToken, updateStaffAvailability);
 
 // Staff queue

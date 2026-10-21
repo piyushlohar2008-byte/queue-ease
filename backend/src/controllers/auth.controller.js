@@ -6,6 +6,7 @@ import { sendPasswordResetEmail } from "../config/email.js";
 import { getOrganizationDate } from "../services/date.service.js";
 import { writeAuditLog } from "../services/audit.service.js";
 import { publishQueueUpdate } from "../services/queue-update.service.js";
+import { consumeCaptchaChallenge } from "../services/captcha.service.js";
 
 const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
 const COOKIE_NAME = "dqms_session";
@@ -89,17 +90,7 @@ export const register = async (req, res) => {
       });
     }
 
-    const challengeIdIsValid = typeof challengeId === "string" && challengeId.length <= 128;
-    const answerHash = typeof captchaAnswer === "string"
-      ? hashSessionToken(captchaAnswer.trim().toUpperCase())
-      : "";
-    const challenge = challengeIdIsValid
-      ? await prisma.captchaChallenge.deleteMany({
-        where: { id: challengeId, answerHash, expiresAt: { gt: new Date() } },
-      })
-      : { count: 0 };
-    if (!challenge.count) {
-      if (challengeIdIsValid) await prisma.captchaChallenge.deleteMany({ where: { id: challengeId } });
+    if (!(await consumeCaptchaChallenge(challengeId, captchaAnswer))) {
       return res.status(400).json({ success: false, code: "CAPTCHA_INVALID", message: "Complete the security check and try again." });
     }
 
@@ -637,19 +628,26 @@ export const resetPassword = async (req, res) => {
 
 export const createCaptchaChallenge = async (_req, res) => {
   try {
-    const bytes = randomBytes(3);
-    const left = 10 + (bytes[0] % 90);
-    const right = 10 + (bytes[1] % 90);
-    const add = bytes[2] % 2 === 0;
-    const first = add ? left : Math.max(left, right);
-    const second = add ? right : Math.min(left, right);
-    const answer = String(add ? first + second : first - second);
-    const prompt = `${first} ${add ? "+" : "−"} ${second} = ?`;
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const bytes = randomBytes(6);
+    const answer = Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
+    const characters = [...answer].map((character, index) => {
+      const x = 34 + index * 36;
+      const rotation = (bytes[index] % 19) - 9;
+      return `<text x="${x}" y="49" transform="rotate(${rotation} ${x} 42)" fill="#${["1d4ed8", "4338ca", "0f766e", "7c3aed"][index % 4]}" font-family="monospace" font-size="30" font-weight="700">${character}</text>`;
+    }).join("");
+    const noise = Array.from(randomBytes(12), (byte, index) => {
+      const x = 8 + (byte * (index + 3)) % 224;
+      const y = 6 + (byte * (index + 5)) % 54;
+      return `<circle cx="${x}" cy="${y}" r="1.4" fill="#94a3b8" opacity=".55"/>`;
+    }).join("");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="250" height="72" viewBox="0 0 250 72"><rect width="250" height="72" rx="12" fill="#f8fafc"/><path d="M8 54 Q70 10 130 48 T242 18 M4 20 Q90 65 246 38" fill="none" stroke="#cbd5e1" stroke-width="1.5" opacity=".7"/>${noise}${characters}</svg>`;
+    const challenge = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
     const id = randomBytes(24).toString("hex");
     await prisma.captchaChallenge.create({
       data: { id, answerHash: hashSessionToken(answer), expiresAt: new Date(Date.now() + 5 * 60 * 1000) },
     });
-    return res.json({ success: true, challengeId: id, challenge: prompt, expiresInSeconds: 300 });
+    return res.json({ success: true, challengeId: id, challenge, expiresInSeconds: 300 });
   } catch (error) {
     console.error("Create CAPTCHA challenge error:", error);
     return res.status(500).json({ success: false, message: "Unable to create a security check." });

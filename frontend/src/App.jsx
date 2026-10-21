@@ -458,23 +458,7 @@ function App() {
         ========================== */}
         <Route
           path="/register-organization"
-          element={
-            !user ? (
-              <Navigate
-                to="/login"
-                replace
-              />
-            ) : normalizeRole(
-                user.role
-              ) !== "admin" ? (
-              <Navigate
-                to={getHomePath(user.role)}
-                replace
-              />
-            ) : (
-              <RegisterOrganizationPage />
-            )
-          }
+          element={<RegisterOrganizationPage />}
         />
 
         {/* =========================

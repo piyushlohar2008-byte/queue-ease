@@ -36,6 +36,15 @@ export async function getOrganizationAuditLogs(organizationId, adminUserId, star
             AND staff."organizationId" = ${organizationId}
             AND staff."role" = 'STAFF'
         )
+        OR (
+          "entityType" = 'STAFF'
+          AND "actorEmail" IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1
+            FROM "User" AS former_staff
+            WHERE former_staff."id" = "AuditLog"."actorUserId"
+          )
+        )
       )
     ORDER BY "createdAt" DESC
     LIMIT ${limit}

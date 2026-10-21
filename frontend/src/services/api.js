@@ -26,6 +26,13 @@ async function apiRequest(path, options = {}) {
   return data;
 }
 
+export function submitOrganizationInquiry(inquiry) {
+  return apiRequest("/inquiries/organization", {
+    method: "POST",
+    body: JSON.stringify(inquiry),
+  });
+}
+
 // ============================================================
 // BACKEND HEALTH
 // ============================================================
@@ -245,6 +252,10 @@ export async function updateStaffStatus(staffId, status) {
     method: "PATCH",
     body: JSON.stringify({ status }),
   });
+}
+
+export async function deleteStaffAccount(staffId) {
+  return apiRequest(`/staff/${encodeURIComponent(staffId)}`, { method: "DELETE" });
 }
 
 export async function updateMyStaffAvailability(availability) {

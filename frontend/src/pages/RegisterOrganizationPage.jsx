@@ -1,6 +1,8 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { submitOrganizationInquiry } from "../services/api";
+import { getCaptchaChallenge } from "../services/auth";
 
 const sectors = [
   "Colleges",
@@ -19,10 +21,43 @@ function RegisterOrganizationPage() {
     contactPerson: "",
     email: "",
     phone: "",
-    services: "",
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [captcha, setCaptcha] = useState({ challengeId: "", challenge: "" });
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [captchaLoading, setCaptchaLoading] = useState(true);
+
+  const refreshCaptcha = async () => {
+    setCaptchaLoading(true);
+    setCaptchaAnswer("");
+    try {
+      const result = await getCaptchaChallenge();
+      if (result.success) setCaptcha({ challengeId: result.challengeId, challenge: result.challenge });
+      else {
+        setCaptcha({ challengeId: "", challenge: "" });
+        setSubmitError(result.message || "Unable to load the CAPTCHA.");
+      }
+    } finally {
+      setCaptchaLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    getCaptchaChallenge().then((result) => {
+      if (!active) return;
+      if (result.success) setCaptcha({ challengeId: result.challengeId, challenge: result.challenge });
+      else {
+        setCaptcha({ challengeId: "", challenge: "" });
+        setSubmitError(result.message || "Unable to load the CAPTCHA.");
+      }
+      setCaptchaLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -35,9 +70,19 @@ function RegisterOrganizationPage() {
     setSubmitted(false);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      await submitOrganizationInquiry({ ...formData, challengeId: captcha.challengeId, captchaAnswer });
+      setSubmitted(true);
+    } catch (error) {
+      setSubmitError(error.message || "We could not send your inquiry right now. Please try again.");
+      await refreshCaptcha();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const inputClass =
@@ -91,18 +136,18 @@ function RegisterOrganizationPage() {
             </div>
 
             <p className="mt-6 text-sm font-semibold uppercase tracking-wider text-emerald-700">
-              Demo submission complete
+              Inquiry sent
             </p>
 
             <h2 className="mt-2 text-2xl font-bold text-slate-900">
-              Organization details received
+              Platform administrators have received your request
             </h2>
 
             <p className="mx-auto mt-3 max-w-lg leading-7 text-slate-600">
-              Your demo registration for{" "}
+              Your inquiry for{" "}
               <strong>{formData.organizationName}</strong> has been submitted
-              on this page. No information has been sent to a server or saved
-              as a real registration.
+              to the QueueEase platform administrators. They can reply directly
+              to <strong>{formData.email}</strong> to discuss onboarding.
             </p>
 
             <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
@@ -117,9 +162,9 @@ function RegisterOrganizationPage() {
                     contactPerson: "",
                     email: "",
                     phone: "",
-                    services: "",
                   });
                   setSubmitted(false);
+                  void refreshCaptcha();
                 }}
                 className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
               >
@@ -229,7 +274,7 @@ function RegisterOrganizationPage() {
                     name="description"
                     value={formData.description}
                     onChange={handleChange}
-                    placeholder="Briefly describe your organization and its services."
+                    placeholder="Briefly describe your organization and its queue management needs."
                     rows={4}
                     required
                     className={`${inputClass} resize-y`}
@@ -285,49 +330,28 @@ function RegisterOrganizationPage() {
               </div>
             </section>
 
-            <div className="border-t border-slate-100" />
-
-            <section>
-              <div className="mb-5">
-                <h2 className="text-lg font-bold text-slate-900">
-                  Services Offered
-                </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  List the services for which visitors may need a queue token.
-                  Enter one service per line.
-                </p>
+            <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4" aria-labelledby="organization-captcha-heading">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 id="organization-captcha-heading" className="text-sm font-semibold text-slate-800">Security check</h2>
+                  <p className="mt-1 text-xs text-slate-500">Enter the 6 characters shown. The challenge expires in 5 minutes.</p>
+                </div>
+                <button type="button" onClick={() => void refreshCaptcha()} disabled={captchaLoading || submitting} className="shrink-0 text-sm font-semibold text-blue-700 hover:underline disabled:opacity-50">{captchaLoading ? "Loading…" : "New code"}</button>
               </div>
-
-              <label htmlFor="services" className={labelClass}>
-                Service names *
-              </label>
-              <textarea
-                id="services"
-                name="services"
-                value={formData.services}
-                onChange={handleChange}
-                placeholder={"Admissions\nAccounts Section\nExamination Section"}
-                rows={5}
-                required
-                className={`${inputClass} resize-y`}
-              />
-
-              <p className="mt-2 text-xs text-slate-500">
-                Example: Admissions, Accounts Section, Examination Section.
-              </p>
+              <div className="mt-3 flex min-h-[72px] items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-white px-4 py-2">
+                {captchaLoading ? <span role="status" className="text-sm text-slate-500">Loading CAPTCHA…</span> : captcha.challenge ? <img src={captcha.challenge} alt="CAPTCHA image. Enter the six letters and numbers shown." className="h-[72px] w-[250px] max-w-full select-none" draggable="false" /> : <span className="text-sm text-slate-500">CAPTCHA unavailable. Select New code to retry.</span>}
+              </div>
+              <label htmlFor="organizationCaptcha" className="mt-3 block text-sm font-semibold text-slate-700">Enter characters<input id="organizationCaptcha" type="text" inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck="false" pattern="[A-HJ-NP-Z2-9]{6}" value={captchaAnswer} onChange={(event) => setCaptchaAnswer(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, 6))} required minLength={6} maxLength={6} autoComplete="off" disabled={submitting || captchaLoading || !captcha.challengeId} className={`${inputClass} mt-1.5 font-mono tracking-[0.3em] uppercase`} /></label>
             </section>
 
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800">
-              <strong>Demo notice:</strong> This form is for frontend
-              demonstration only. Registration review, approval, and saving
-              organization details will be implemented later.
-            </div>
+            {submitError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm leading-6 text-rose-800">{submitError}</p>}
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-blue-600 px-5 py-3.5 font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2"
+              disabled={submitting || captchaLoading || !captcha.challengeId || captchaAnswer.length !== 6}
+              className="w-full rounded-xl bg-blue-600 px-5 py-3.5 font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
             >
-              Submit Organization Details
+              {submitting ? "Sending inquiry…" : "Send Inquiry to QueueEase"}
             </button>
           </form>
         )}

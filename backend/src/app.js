@@ -12,6 +12,7 @@ import notificationRoutes from "./routes/notification.routes.js";
 import platformAdminRoutes from "./routes/platform-admin.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import platformAccessRoutes from "./routes/platform-access.routes.js";
+import inquiryRoutes from "./routes/inquiry.routes.js";
 
 const app = express();
 
@@ -76,6 +77,7 @@ app.use(
 app.use("/api/platform-admin", platformAdminRoutes);
 app.use("/api/platform-access", platformAccessRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/inquiries", inquiryRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

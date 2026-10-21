@@ -426,6 +426,48 @@ export const updateStaffStatus = async (req, res) => {
   }
 };
 
+// DELETE /api/staff/:staffId
+export const deleteStaffAccount = async (req, res) => {
+  try {
+    if (req.user.role !== "ORGANIZATION_ADMIN" || !req.user.organizationId) {
+      return res.status(403).json({ success: false, message: "Only organization administrators can delete staff accounts." });
+    }
+
+    const staff = await prisma.user.findFirst({
+      where: { id: req.params.staffId, organizationId: req.user.organizationId, role: "STAFF" },
+      select: { id: true, name: true, email: true },
+    });
+    if (!staff) return res.status(404).json({ success: false, message: "Staff member not found in your organization." });
+
+    await prisma.$transaction(async (tx) => {
+      const servingToken = await tx.token.findFirst({
+        where: { status: "SERVING", events: { some: { actorUserId: staff.id, eventType: "SERVING" } }, session: { organizationId: req.user.organizationId } },
+        select: { id: true },
+      });
+      if (servingToken) {
+        const error = new Error("Complete the staff member’s active token before deleting the account.");
+        error.statusCode = 409;
+        throw error;
+      }
+      await tx.user.delete({ where: { id: staff.id } });
+    });
+
+    await writeAuditLog({
+      actor: req.user,
+      organizationId: req.user.organizationId,
+      action: "STAFF_ACCOUNT_DELETED",
+      entityType: "STAFF",
+      entityId: staff.id,
+      details: { name: staff.name, email: staff.email },
+    });
+    return res.json({ success: true, message: `${staff.name}'s staff account was permanently deleted.` });
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    console.error("Delete staff account error:", error);
+    return res.status(500).json({ success: false, message: "Unable to delete staff account." });
+  }
+};
+
 // PATCH /api/staff/availability
 export const updateStaffAvailability = async (req, res) => {
   try {

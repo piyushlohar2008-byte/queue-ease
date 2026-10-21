@@ -13,6 +13,7 @@ import {
 } from "../services/auth";
 import NotificationBell from "./NotificationBell";
 import ThemeToggle from "./ThemeToggle";
+import { useTheme } from "../context/useTheme";
 
 
 // ============================================================
@@ -80,11 +81,6 @@ const roleNavigation = {
       icon: "list",
     },
 
-    {
-      label: "My Profile",
-      to: "/profile",
-      icon: "user",
-    },
   ],
 
 
@@ -154,12 +150,6 @@ const roleNavigation = {
     },
 
     {
-      label: "My Profile",
-      to: "/profile",
-      icon: "user",
-    },
-
-    {
       label: "Logout",
       action: "logout",
       icon: "logout",
@@ -171,19 +161,16 @@ const desktopRoleNavigation = {
   staff: [
     { label: "Queue operations", to: "/staff", icon: "home" },
     { label: "Task history", to: "/staff/history", icon: "list" },
-    { label: "My profile", to: "/staff/profile", icon: "user" },
   ],
   admin: [
     { label: "Overview", to: "/admin/dashboard", icon: "dashboard" },
     { label: "Staff", to: "/admin/staff-management", icon: "users" },
     { label: "Services & counters", to: "/admin/operations", icon: "list" },
-    { label: "My profile", to: "/admin/profile", icon: "user" },
   ],
   platform_admin: [
     { label: "Overview", to: "/platform-admin/home", icon: "dashboard" },
     { label: "Assign admin", to: "/platform-admin/assign-admin", icon: "users" },
     { label: "Admin directory", to: "/platform-admin/assigned-admins", icon: "list" },
-    { label: "My profile", to: "/platform-admin/profile", icon: "user" },
   ],
 };
 
@@ -437,6 +424,8 @@ function normalizeRole(role) {
 
 export default function Navbar() {
   const location = useLocation();
+  const { theme } = useTheme();
+  const darkTheme = theme === "dark";
 
   const navigate = useNavigate();
 
@@ -508,6 +497,7 @@ export default function Navbar() {
   // ==========================================================
 
   const roleModuleLinks = ["staff", "admin", "platform_admin"].includes(role);
+  const themedDark = Boolean(user) && darkTheme;
   const visibleNavLinks =
     navLinks.filter((link) => {
       if (!user) {
@@ -547,8 +537,8 @@ export default function Navbar() {
 
   const linkStyle = (path) =>
     `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${isActive(path)
-      ? "bg-blue-50 text-blue-700"
-      : "text-slate-600 hover:bg-slate-100 hover:text-blue-700"
+      ? themedDark ? "bg-blue-500/15 text-blue-200" : "bg-blue-50 text-blue-700"
+      : themedDark ? "text-slate-300 hover:bg-white/10 hover:text-white" : "text-slate-600 hover:bg-slate-100 hover:text-blue-700"
     }`;
 
 
@@ -643,7 +633,7 @@ export default function Navbar() {
           key={item.label}
           type="button"
           onClick={handleLogout}
-          className="mx-0.5 my-1 flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-slate-500 transition-colors hover:bg-slate-50 hover:text-blue-600"
+          className={`mx-0.5 my-1 flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${themedDark ? "text-slate-300 hover:bg-white/10 hover:text-white" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600"}`}
           aria-label={item.label}
         >
           <NavIcon
@@ -674,8 +664,8 @@ export default function Navbar() {
         }
         aria-label={item.label}
         className={`mx-0.5 my-1 flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${active
-            ? "bg-blue-50 text-blue-700"
-            : "text-slate-500 hover:bg-slate-50 hover:text-blue-600"
+            ? themedDark ? "bg-blue-500/15 text-blue-200" : "bg-blue-50 text-blue-700"
+            : themedDark ? "text-slate-300 hover:bg-white/10 hover:text-white" : "text-slate-500 hover:bg-slate-50 hover:text-blue-600"
           }`}
       >
         <NavIcon
@@ -706,9 +696,9 @@ export default function Navbar() {
           TOP NAVBAR
       ======================================================= */}
 
-      <header className="sticky top-0 z-50 w-full border-b border-white/70 bg-white/85 shadow-[0_4px_24px_rgba(16,32,80,.06)] backdrop-blur-2xl">
+        <header className={`sticky top-0 z-50 w-full border-b shadow-[0_4px_24px_rgba(16,32,80,.12)] backdrop-blur-2xl ${themedDark ? "qe-app-header border-white/10 bg-[#0d1730] text-white" : "border-slate-200/80 bg-white/95 text-slate-900"}`}>
 
-        <nav className="relative mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+        <nav className={`relative flex items-center justify-between px-4 py-3 ${user ? "w-full" : "mx-auto max-w-7xl sm:px-6 lg:px-8"}`}>
 
           {/* ==================================================
               LOGO
@@ -723,7 +713,7 @@ export default function Navbar() {
               Q
             </span>
 
-            <span className="text-xl font-extrabold tracking-tight text-slate-950">
+            <span className={`text-xl font-extrabold tracking-tight ${themedDark ? "text-white" : "text-slate-950"}`}>
               QueueEase
             </span>
           </Link>
@@ -769,7 +759,7 @@ export default function Navbar() {
               500px - 859px
           =================================================== */}
 
-          <button
+          {!user && <button
             type="button"
             onClick={() =>
               setMenuOpen(
@@ -782,7 +772,7 @@ export default function Navbar() {
                 : "Open navigation menu"
             }
             aria-expanded={menuOpen}
-            className="hidden h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-700 transition-colors hover:bg-slate-100 min-[500px]:flex min-[860px]:hidden min-[1200px]:hidden"
+            className={`hidden h-11 w-11 items-center justify-center rounded-xl border transition-colors min-[500px]:flex min-[860px]:hidden min-[1200px]:hidden ${themedDark ? "border-white/15 text-white hover:bg-white/10" : "border-slate-200 text-slate-700 hover:bg-slate-100"}`}
           >
             {menuOpen ? (
               <svg
@@ -811,9 +801,11 @@ export default function Navbar() {
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             )}
-          </button>
+          </button>}
 
-          {user && <div className="relative ml-auto min-[860px]:ml-2" ref={profileMenuRef}>
+          {user && <div className="ml-auto flex items-center gap-2 min-[860px]:ml-2">
+            <ThemeToggle compact className="h-10 min-h-10 w-10 rounded-full border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700" />
+            <div className="relative" ref={profileMenuRef}>
             <button
               type="button"
               onClick={() => setProfileMenuOpen((open) => !open)}
@@ -837,11 +829,8 @@ export default function Navbar() {
                 <NavIcon name="logout" />
                 Log out
               </button>
-              <div className="border-t border-slate-100 p-4">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Appearance</p>
-                <ThemeToggle />
-              </div>
             </div>}
+            </div>
           </div>}
 
           {user && role === "visitor" && <NotificationBell />}
@@ -854,8 +843,8 @@ export default function Navbar() {
             500px - 859px
         ===================================================== */}
 
-        {menuOpen && (
-          <div className="hidden border-t border-slate-200 bg-white px-4 py-3 shadow-lg min-[500px]:block min-[860px]:hidden sm:px-6">
+        {menuOpen && !user && (
+          <div className={`hidden border-t px-4 py-3 shadow-lg min-[500px]:block min-[860px]:hidden ${themedDark ? "border-white/10 bg-[#0d1730]" : "border-slate-200 bg-white"}`}>
 
             <div className="mx-auto flex max-w-7xl flex-col gap-1">
 
@@ -889,15 +878,23 @@ export default function Navbar() {
           </div>
         )}
 
+        {user && (
+          <div className={`border-t px-4 py-2 min-[860px]:hidden ${themedDark ? "border-white/10 bg-[#0d1730]" : "border-slate-200 bg-white"}`}>
+            <nav className="mx-auto flex min-h-10 max-w-7xl items-center" aria-label="Workspace navigation">
+              {visibleNavLinks.map((link) => (
+                <Link key={link.to} to={link.to} onClick={closeMenu} className={linkStyle(link.to)}>
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+        )}
+
       </header>
 
       {sidebarLinks && (
-        <aside className="fixed inset-y-16 left-0 z-40 hidden w-64 flex-col border-r border-white/10 bg-gradient-to-b from-[#111d52] via-[#14276a] to-[#101936] px-4 py-6 text-white shadow-[14px_0_40px_rgba(15,23,42,.12)] min-[1200px]:flex" aria-label={`${role.replaceAll("_", " ")} workspace sidebar`}>
-          <div className="mb-7 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-cyan-300 to-blue-400 font-black text-blue-950">Q</span>
-            <div><p className="text-sm font-bold">QueueEase</p><p className="mt-0.5 text-[10px] font-medium text-blue-200">WORKSPACE</p></div>
-          </div>
-          <p className="px-3 text-[10px] font-bold uppercase tracking-[.2em] text-blue-200/80">Workspace</p>
+        <aside className={`fixed inset-x-auto bottom-0 left-0 top-16 z-40 hidden w-64 flex-col overflow-y-auto border-r px-4 py-6 shadow-[14px_0_40px_rgba(15,23,42,.12)] min-[1200px]:flex ${darkTheme ? "border-white/10 bg-gradient-to-b from-[#0b1530] via-[#111e49] to-[#111936] text-white" : "border-slate-200 bg-white text-slate-900"}`} aria-label={`${role.replaceAll("_", " ")} workspace sidebar`}>
+          <p className={`px-3 text-[10px] font-bold uppercase tracking-[.2em] ${darkTheme ? "text-blue-200/80" : "text-slate-500"}`}>Workspace</p>
           <nav className="mt-3 space-y-1.5" aria-label="Workspace navigation">
             {sidebarLinks.map((item) => {
               const active = location.pathname === item.to || (item.to.endsWith("/dashboard") && location.pathname === "/admin");
@@ -906,7 +903,7 @@ export default function Navbar() {
                   key={item.to}
                   to={item.to}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-12 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-150 ${active ? "bg-white text-blue-800 shadow-lg shadow-slate-950/15" : "text-blue-100/85 hover:bg-white/10 hover:text-white"}`}
+                  className={`flex min-h-12 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-150 ${active ? darkTheme ? "bg-blue-50 text-blue-800 shadow-lg shadow-slate-950/10" : "bg-blue-600 text-white shadow-lg shadow-blue-600/20" : darkTheme ? "text-blue-100/85 hover:bg-white/10 hover:text-white" : "text-slate-600 hover:bg-slate-100 hover:text-blue-700"}`}
                 >
                   <NavIcon name={item.icon} active={active} />
                   <span>{item.label}</span>
@@ -914,9 +911,9 @@ export default function Navbar() {
               );
             })}
           </nav>
-          <div className="mt-auto rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur">
-            <p className="text-sm font-semibold text-white">Your queue, in control</p>
-            <p className="mt-1 text-xs leading-5 text-blue-100/75">Manage operations from one secure workspace.</p>
+          <div className={`mt-auto rounded-2xl border p-4 backdrop-blur ${darkTheme ? "border-white/10 bg-white/5" : "border-slate-200 bg-slate-50"}`}>
+            <p className={`text-sm font-semibold ${darkTheme ? "text-white" : "text-slate-900"}`}>Your queue, in control</p>
+            <p className={`mt-1 text-xs leading-5 ${darkTheme ? "text-blue-100/75" : "text-slate-600"}`}>Manage operations from one secure workspace.</p>
           </div>
         </aside>
       )}
@@ -930,7 +927,7 @@ export default function Navbar() {
       {(!user || role !== "visitor") && (
         <nav
           aria-label="Mobile navigation"
-          className="fixed inset-x-0 bottom-0 z-[60] flex min-h-[68px] items-stretch border-t border-slate-200 bg-white px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] min-[500px]:hidden"
+          className={`fixed inset-x-0 bottom-0 z-[60] flex min-h-[68px] items-stretch border-t px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] min-[500px]:hidden ${themedDark ? "border-white/10 bg-[#111a2c]" : "border-slate-200 bg-white"}`}
         >
           {bottomLinks.map(
             renderBottomItem

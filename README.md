@@ -18,7 +18,7 @@ QueueEase is a multi-organization queue management application. Visitors choose 
 Requirements: Node.js 20.19+ (or 22.12+), PostgreSQL, and npm.
 
 1. Create a PostgreSQL database and configure `backend/.env` from `backend/.env.example`.
-   Set the SMTP values in that file to enable secure email-based password recovery. On startup the API verifies SMTP connectivity and authentication without sending a message; `/api/health` reports whether recovery mail is ready. Send a real recovery request to verify end-to-end delivery with your provider.
+   Set the SMTP values in that file to enable password recovery and organization inquiry emails. On startup the API verifies SMTP connectivity and authentication without sending a message; `/api/health` reports whether email delivery is ready. An organization inquiry is sent to the configured Platform Admin email addresses; send a real inquiry to verify end-to-end delivery with your provider.
 2. Configure four platform admin accounts in `PLATFORM_ADMIN_ACCOUNTS`. Use unique emails and passwords of at least 12 characters. This JSON setting is only read by the seed command; credentials are never included in source control.
 3. Install dependencies and prepare the database:
 
@@ -60,6 +60,19 @@ When deploying behind a trusted reverse proxy, set `TRUST_PROXY` in `backend/.en
 
 The login page lets users select Visitor, Admin, or Staff. Registration is deliberately visitor-only. Admin and staff role assignment is restricted to the provisioning workflows so users cannot grant themselves elevated access.
 
+## Organization onboarding inquiries
+
+Prospective organizations can use the **Send us an inquiry** link on the login page. The public `/register-organization` form collects organization and contact details, then sends them by email to all configured Platform Admin accounts and active Platform Admin profiles. The form does not create an organization, grant access, or save an organization record; a Platform Admin must verify the request and create/provision the organization separately. Services are configured later by that organization's administrator.
+
+Both visitor account registration and organization inquiries use a server-generated, six-character visual CAPTCHA. Challenges are stored as hashes, expire after five minutes, are single-use, and can be refreshed. Organization inquiries are limited to three submissions per IP per hour. SMTP and database connectivity must be available for an inquiry to be accepted; failed delivery is reported to the submitter rather than shown as success.
+
+## Recent UI and workflow updates
+
+- Platform Admin, Organization Admin, Staff, and Visitor screens share the updated responsive QueueEase visual system while keeping their role-specific routes, data, and permissions.
+- Signed-in compact navigation keeps the available link visible instead of hiding it behind a menu toggle. The organization inquiry link is available on the public login page and is not placed inside a role module.
+- Organization Admins can permanently delete a staff account from staff management. Deletion is tenant-scoped, blocked while that staff member is serving a token, revokes access by removing the account/session records, and retains token history and audit history.
+- Organization inquiry email contains organization and contact information. Service names are intentionally omitted because Organization Admins configure services after onboarding.
+
 ## Useful commands
 
 ```powershell
@@ -69,8 +82,10 @@ npm run lint
 
 # backend
 npm run dev
+npm test
 npm run db:seed
 npx prisma migrate deploy
+npx prisma validate
 ```
 
 ## Project areas

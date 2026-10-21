@@ -56,8 +56,20 @@ UNION ALL SELECT 'PasswordResetToken', COUNT(*) FROM public."PasswordResetToken"
 UNION ALL SELECT 'Notification', COUNT(*) FROM public."Notification"
 UNION ALL SELECT 'OrganizationAdminAssignment', COUNT(*) FROM public."OrganizationAdminAssignment"
 UNION ALL SELECT 'PlatformAdminCredential', COUNT(*) FROM public."PlatformAdminCredential"
+UNION ALL SELECT 'CaptchaChallenge', COUNT(*) FROM public."CaptchaChallenge"
+UNION ALL SELECT 'ApiRateLimit', COUNT(*) FROM public."ApiRateLimit"
 UNION ALL SELECT 'AuditLog', COUNT(*) FROM public."AuditLog"
 ORDER BY table_name;
+
+-- 04a. CAPTCHA challenge summary (does not expose the stored answer hashes).
+SELECT COUNT(*) FILTER (WHERE expires_at > CURRENT_TIMESTAMP) AS unexpired_challenges,
+       COUNT(*) FILTER (WHERE expires_at <= CURRENT_TIMESTAMP) AS expired_challenges
+FROM public."CaptchaChallenge";
+
+-- 04b. Rate-limit bucket cleanup summary (does not expose client identity hashes).
+SELECT COUNT(*) AS total_buckets,
+       COUNT(*) FILTER (WHERE window_start < CURRENT_TIMESTAMP - INTERVAL '24 hours') AS older_than_24_hours
+FROM public."ApiRateLimit";
 
 -- 05. Main organizations and their current status.
 SELECT id, name, status, description, "createdAt", "updatedAt"
