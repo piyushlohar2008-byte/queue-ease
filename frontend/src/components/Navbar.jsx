@@ -878,18 +878,6 @@ export default function Navbar() {
           </div>
         )}
 
-        {user && (
-          <div className={`border-t px-4 py-2 min-[860px]:hidden ${themedDark ? "border-white/10 bg-[#0d1730]" : "border-slate-200 bg-white"}`}>
-            <nav className="mx-auto flex min-h-10 max-w-7xl items-center" aria-label="Workspace navigation">
-              {visibleNavLinks.map((link) => (
-                <Link key={link.to} to={link.to} onClick={closeMenu} className={linkStyle(link.to)}>
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-        )}
-
       </header>
 
       {sidebarLinks && (

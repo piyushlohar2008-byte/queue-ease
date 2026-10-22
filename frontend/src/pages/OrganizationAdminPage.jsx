@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import useQueueRealtime from "../hooks/useQueueRealtime";
-import { formatStoredDateTime } from "../utils/dateTime";
+import { formatStoredDateTime, formatStoredTime } from "../utils/dateTime";
 import {
   changePassword,
   createOrganizationService,
@@ -334,7 +334,7 @@ function OrganizationAdminPage({ user }) {
                 <section className="space-y-5" aria-label="Organization dashboard">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div><h2 className="text-xl font-bold">Today at a glance</h2><p className="mt-1 text-sm text-slate-500">A live summary of your organization.</p></div>
-                    <div className="flex items-center gap-3"><span className="text-xs text-slate-500">{dashboardUpdatedAt ? `Updated ${dashboardUpdatedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Updating…"}</span><button type="button" disabled={loading} onClick={() => { setError(""); setLoading(true); void loadPage(); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-blue-300 hover:text-blue-700 disabled:opacity-60"><span aria-hidden="true" className={loading ? "animate-spin" : ""}>↻</span>Refresh</button></div>
+                    <div className="flex items-center gap-3"><span className="text-xs text-slate-500">{dashboardUpdatedAt ? `Updated ${formatStoredTime(dashboardUpdatedAt)}` : "Updating…"}</span><button type="button" disabled={loading} onClick={() => { setError(""); setLoading(true); void loadPage(); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-blue-300 hover:text-blue-700 disabled:opacity-60"><span aria-hidden="true" className={loading ? "animate-spin" : ""}>↻</span>Refresh</button></div>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {cards.map((card) => <article key={card.label} className="rounded-panel border border-line bg-surface p-5 shadow-panel transition duration-200 hover:shadow-panel-hover"><div className="flex items-start justify-between"><div><p className="text-sm font-medium text-ink-muted">{card.label}</p><p className="mt-2 text-3xl font-bold tracking-tight text-ink">{card.value ?? "—"}</p></div><span aria-hidden="true" className={`grid h-10 w-10 place-items-center rounded-xl text-lg font-bold ${card.tint}`}>{card.icon}</span></div><div className="mt-4 border-t border-line pt-3"><span className="text-xs text-ink-muted">{card.detail}</span></div></article>)}

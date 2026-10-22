@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNotifications } from "../context/useNotifications";
-import { formatStoredDate, getCurrentStoredClock } from "../utils/dateTime";
+import { formatStoredDate } from "../utils/dateTime";
 
 export default function NotificationBell() {
   const {
@@ -74,10 +74,8 @@ export default function NotificationBell() {
       return "";
     }
 
-    const now = getCurrentStoredClock();
-
     const difference =
-      now.getTime() - date.getTime();
+      Date.now() - date.getTime();
 
     const seconds = Math.floor(
       difference / 1000

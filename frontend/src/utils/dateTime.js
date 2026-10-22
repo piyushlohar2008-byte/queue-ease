@@ -1,45 +1,37 @@
 /**
- * PostgreSQL `timestamp without time zone` values are returned by Prisma as
- * UTC Dates. The local database stores these wall-clock values in its
- * Asia/Calcutta timezone; formatting as UTC preserves that stored time and
- * avoids adding the browser's UTC+05:30 offset a second time.
+ * Format API timestamps consistently in India Standard Time. Prisma
+ * serializes PostgreSQL DateTime values as ISO timestamps, so parsing
+ * preserves the actual instant; forcing UTC made displayed times lag IST.
  */
-export function formatStoredDateTime(value) {
-  if (!value) return "—";
+function parseTimestamp(value) {
+  if (!value) return null;
   const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+const DISPLAY_TIME_ZONE = "Asia/Kolkata";
+
+export function formatStoredDateTime(value) {
+  const date = parseTimestamp(value);
+  if (!date) return "—";
   return new Intl.DateTimeFormat(undefined, {
     year: "numeric", month: "numeric", day: "numeric",
-    hour: "numeric", minute: "2-digit", timeZone: "UTC",
+    hour: "numeric", minute: "2-digit", timeZone: DISPLAY_TIME_ZONE,
   }).format(date);
 }
 
 export function formatStoredTime(value) {
-  if (!value) return "";
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
+  const date = parseTimestamp(value);
+  if (!date) return "";
   return new Intl.DateTimeFormat(undefined, {
-    hour: "numeric", minute: "2-digit", timeZone: "UTC",
+    hour: "numeric", minute: "2-digit", timeZone: DISPLAY_TIME_ZONE,
   }).format(date);
 }
 
 export function formatStoredDate(value) {
-  if (!value) return "";
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
+  const date = parseTimestamp(value);
+  if (!date) return "";
   return new Intl.DateTimeFormat(undefined, {
-    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+    day: "numeric", month: "short", year: "numeric", timeZone: DISPLAY_TIME_ZONE,
   }).format(date);
-}
-
-export function getCurrentStoredClock() {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
-  }).formatToParts(new Date()).map(({ type, value }) => [type, value]));
-  return new Date(Date.UTC(
-    Number(parts.year), Number(parts.month) - 1, Number(parts.day),
-    Number(parts.hour), Number(parts.minute), Number(parts.second),
-  ));
 }

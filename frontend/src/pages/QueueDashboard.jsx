@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 import { getMyTokens } from "../services/api";
 import useQueueRealtime from "../hooks/useQueueRealtime";
-import { formatStoredDateTime } from "../utils/dateTime";
+import { formatStoredDateTime, formatStoredTime } from "../utils/dateTime";
 import { StatusBadge } from "../components/ui";
 
 
@@ -617,7 +617,7 @@ function QueueDashboard({ embedded = false, onViewTokens }) {
 
                     <p className="mt-1 text-sm font-semibold text-slate-800">
                       {lastUpdated
-                        ? lastUpdated.toLocaleTimeString()
+                        ? formatStoredTime(lastUpdated)
                         : "—"}
                     </p>
                   </div>

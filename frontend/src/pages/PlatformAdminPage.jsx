@@ -19,7 +19,7 @@ import {
   deletePlatformSubOrganization,
 } from "../services/api";
 import { deleteCurrentAccount } from "../services/auth";
-import { formatStoredDate, formatStoredDateTime } from "../utils/dateTime";
+import { formatStoredDate, formatStoredDateTime, formatStoredTime } from "../utils/dateTime";
 import { useTheme } from "../context/useTheme";
 
 const navItems = [
@@ -281,7 +281,7 @@ function PlatformAdminPage({ user, onLogout }) {
                   ))}
                 </div>
                 <p className="mt-3 text-right text-xs text-slate-500" aria-live="polite">
-                  {metricsUpdatedAt ? `Live · updated ${metricsUpdatedAt.toLocaleTimeString()}` : "Live · refreshing every 5 seconds"}
+                  {metricsUpdatedAt ? `Live · updated ${formatStoredTime(metricsUpdatedAt)}` : "Live · refreshing every 5 seconds"}
                 </p>
                 <section className={`mt-6 overflow-hidden rounded-2xl border p-6 shadow-[0_16px_42px_rgba(19,42,90,.07)] backdrop-blur-xl ${darkTheme ? "border-slate-700 bg-slate-900/85" : "border-slate-200/80 bg-white/95"}`}>
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

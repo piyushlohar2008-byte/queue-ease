@@ -93,7 +93,11 @@ function StaffPage({ user }) {
         return getStaffQueue().then((latestQueue) => { if (active) setQueue(latestQueue); }).catch(() => {});
       })
       .finally(() => {
-        if (active) setProcessingTokenId((currentId) => currentId === candidateId ? null : currentId);
+        // The queue update can change this effect's dependencies before the
+        // promise settles, which runs its cleanup and sets `active` false.
+        // Always release this token's busy state; otherwise the Start serving
+        // button stays stuck on “Starting…” until the page is reloaded.
+        setProcessingTokenId((currentId) => currentId === candidateId ? null : currentId);
       });
 
     return () => { active = false; };

@@ -12,8 +12,8 @@ model MainOrganization {
   name        String             @unique
   description String?
   status      OrganizationStatus @default(ACTIVE)
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
+  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
 
   organizations Organization[]
 
@@ -27,8 +27,8 @@ model Organization {
   sector             String
   description        String?
   location           String?
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
+  createdAt          DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @db.Timestamptz(3)
   address            String?
   contactEmail       String?
   phone              String?
@@ -56,8 +56,8 @@ model User {
   role           UserRole   @default(VISITOR)
   status         UserStatus @default(ACTIVE)
   availability   StaffAvailability @default(OFFLINE)
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @db.Timestamptz(3)
 
   organization        Organization?        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   staffAssignments    StaffService[]
@@ -81,8 +81,8 @@ model Service {
   estimatedWaitMinutes Int?
   status               ServiceStatus @default(ACTIVE)
   settings             Json?
-  createdAt            DateTime      @default(now())
-  updatedAt            DateTime      @updatedAt
+  createdAt            DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @db.Timestamptz(3)
 
   counters         Counter[]
   queueSessions    QueueSession[]
@@ -98,7 +98,7 @@ model StaffService {
   staffId   String
   serviceId String
   counterId String?
-  createdAt DateTime @default(now())
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   counter Counter? @relation(fields: [counterId], references: [id])
   service Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
@@ -115,8 +115,8 @@ model Counter {
   label          String
   location       String?
   status         CounterStatus @default(ACTIVE)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
 
   organization  Organization   @relation(fields: [organizationId], references: [id])
   service       Service        @relation(fields: [serviceId], references: [id])
@@ -134,8 +134,8 @@ model QueueSession {
   sessionDate    DateTime      @db.Date
   status         SessionStatus @default(OPEN)
   tokenSequence  Int           @default(0)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id])
   service      Service      @relation(fields: [serviceId], references: [id])
@@ -152,13 +152,13 @@ model Token {
   userId      String?
   tokenNumber String
   status      TokenStatus @default(WAITING)
-  issuedAt    DateTime    @default(now())
-  calledAt    DateTime?
-  servingAt   DateTime?
-  completedAt DateTime?
-  skippedAt   DateTime?
-  cancelledAt DateTime?
-  updatedAt   DateTime    @updatedAt
+  issuedAt    DateTime    @default(now()) @db.Timestamptz(3)
+  calledAt    DateTime?   @db.Timestamptz(3)
+  servingAt   DateTime?   @db.Timestamptz(3)
+  completedAt DateTime?   @db.Timestamptz(3)
+  skippedAt   DateTime?   @db.Timestamptz(3)
+  cancelledAt DateTime?   @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
 
   session       QueueSession   @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   counter       Counter?       @relation(fields: [counterId], references: [id], onDelete: SetNull)
@@ -177,7 +177,7 @@ model QueueEvent {
   tokenId     String
   actorUserId String?
   eventType   QueueEventType
-  eventTime   DateTime       @default(now())
+  eventTime   DateTime       @default(now()) @db.Timestamptz(3)
   note        String?
 
   actor User? @relation("EventActor", fields: [actorUserId], references: [id], onDelete: SetNull)
@@ -191,10 +191,10 @@ model Session {
   id         String    @id @default(uuid())
   userId     String
   tokenHash  String    @unique
-  expiresAt  DateTime
-  revokedAt  DateTime?
-  lastUsedAt DateTime?
-  createdAt  DateTime  @default(now())
+  expiresAt  DateTime  @db.Timestamptz(3)
+  revokedAt  DateTime? @db.Timestamptz(3)
+  lastUsedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -206,9 +206,9 @@ model PasswordResetToken {
   id        String    @id
   userId    String
   tokenHash String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -223,8 +223,8 @@ model Notification {
   type      String
   title     String
   message   String
-  readAt    DateTime?
-  createdAt DateTime  @default(now())
+  readAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
 
   user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   token Token? @relation(fields: [tokenId], references: [id], onDelete: SetNull)
@@ -244,7 +244,7 @@ model OrganizationAdminAssignment {
   assignedByName String
   assignedByEmail String
   action         AdminAssignmentAction
-  createdAt      DateTime               @default(now())
+  createdAt      DateTime               @default(now()) @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   adminUser    User?        @relation("AdminAssignee", fields: [adminUserId], references: [id], onDelete: SetNull)
@@ -261,8 +261,8 @@ model PlatformAdminCredential {
   email              String   @unique
   masterPasswordHash String
   userId             String?  @unique
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  createdAt          DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(3)
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
   accessTickets PlatformAccessTicket[]
@@ -300,7 +300,7 @@ model AuditLog {
   entityType     String
   entityId       String?
   details        Json?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([organizationId, createdAt])
   @@index([actorUserId, createdAt])
