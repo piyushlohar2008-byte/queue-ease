@@ -21,6 +21,12 @@ All routes are mounted below `/api`. `authenticateToken` reads the HTTP-only ses
 
 `QueueEvent` records token lifecycle actions. `OrganizationAdminAssignment` preserves administrator assignment/replacement history. `AuditLog` records staff creation, reassignment, status, availability changes, and account deletion; organization/category lifecycle actions; and service/counter changes. Organization Admin audit reads filter by the authenticated organization ID. Account deletion does not erase prior queue events; deleted actors are detached from those events.
 
+## Database queries and timestamps
+
+The application uses Prisma Client for database reads and writes, with parameterized raw SQL for audit-log access, staff availability checks, rate limiting, and a small number of grouped queries. The complete source call-site inventory is in [`database-queries.txt`](database-queries.txt); it includes file and line references. The data model is defined in `../backend/prisma/schema.prisma`, and schema changes are recorded in `../backend/prisma/migrations/`.
+
+Persisted event and record timestamps use PostgreSQL `timestamptz` and represent absolute instants. The application uses `Asia/Kolkata` as the default organization time zone for day boundaries and displays audit and activity timestamps in IST. Audit-log queries use explicit start-inclusive and end-exclusive time bounds calculated for the organization’s local day; they do not depend on the database server’s session time zone. `QueueSession.sessionDate` is a date-only business value, not an event timestamp.
+
 ## Verification notes
 
 This matrix documents route guards and controller filters in the current implementation. Keep it updated when adding routes. Organization inquiries are sent through the configured SMTP transport; delivery failures return an error instead of displaying a success state. Integration coverage against a configured database is still needed for end-to-end tenant-isolation verification.

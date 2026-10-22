@@ -58,6 +58,8 @@ UNION ALL SELECT 'OrganizationAdminAssignment', COUNT(*) FROM public."Organizati
 UNION ALL SELECT 'PlatformAdminCredential', COUNT(*) FROM public."PlatformAdminCredential"
 UNION ALL SELECT 'CaptchaChallenge', COUNT(*) FROM public."CaptchaChallenge"
 UNION ALL SELECT 'ApiRateLimit', COUNT(*) FROM public."ApiRateLimit"
+UNION ALL SELECT 'PlatformAccessTicket', COUNT(*) FROM public."PlatformAccessTicket"
+UNION ALL SELECT 'RealtimeMessage', COUNT(*) FROM public."RealtimeMessage"
 UNION ALL SELECT 'AuditLog', COUNT(*) FROM public."AuditLog"
 ORDER BY table_name;
 
@@ -194,7 +196,7 @@ JOIN public."Organization" AS o ON o.id = qs."organizationId"
 JOIN public."Service" AS s ON s.id = qs."serviceId"
 ORDER BY qs."sessionDate" DESC, o.name, s.name;
 
--- 19. Today's queue totals by organization and service (uses PostgreSQL CURRENT_DATE).
+-- 19. Today's queue totals by organization and service in IST.
 SELECT o.name AS organization, s.name AS service, qs.status AS session_status,
        COUNT(t.id) AS total_tokens,
        COUNT(t.id) FILTER (WHERE t.status = 'WAITING') AS waiting,
@@ -207,7 +209,7 @@ FROM public."QueueSession" AS qs
 JOIN public."Organization" AS o ON o.id = qs."organizationId"
 JOIN public."Service" AS s ON s.id = qs."serviceId"
 LEFT JOIN public."Token" AS t ON t."sessionId" = qs.id
-WHERE qs."sessionDate" = CURRENT_DATE
+WHERE qs."sessionDate" = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date
 GROUP BY o.name, s.name, qs.status
 ORDER BY o.name, s.name;
 
