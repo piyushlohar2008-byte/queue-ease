@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1320" viewBox="0 0 2200 1320">
+<defs><filter id="shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#18334a" flood-opacity=".09"/></filter></defs>
+<rect width="2200" height="1320" fill="#FFFFFF"/>
+<text x="100" y="95" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="42" font-weight="700" text-anchor="start">Configured Initial Wait Estimate by Service</text>
+<text x="102" y="140" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start">Seeded demonstration configuration • minutes • values are initial estimates, not observed queue waits</text>
+<path d="M100 174 L2100 174" fill="none" stroke="#DCE5EB" stroke-width="2" stroke-linecap="round"/>
+<text x="102" y="1288" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start">Source: backend/prisma/seed.js • 9 configured sample services</text>
+<text x="2100" y="1288" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" text-anchor="end">Chart 8.4  |  Bar chart</text>
+<path d="M650.0 245 L650.0 1055" fill="none" stroke="#DCE5EB" stroke-width="2" stroke-linecap="round"/>
+<text x="650.0" y="1090" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle">0</text>
+<path d="M910.0 245 L910.0 1055" fill="none" stroke="#DCE5EB" stroke-width="2" stroke-linecap="round"/>
+<text x="910.0" y="1090" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle">5</text>
+<path d="M1170.0 245 L1170.0 1055" fill="none" stroke="#DCE5EB" stroke-width="2" stroke-linecap="round"/>
+<text x="1170.0" y="1090" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle">10</text>
+<path d="M1430.0 245 L1430.0 1055" fill="none" stroke="#DCE5EB" stroke-width="2" stroke-linecap="round"/>
+<text x="1430.0" y="1090" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle">15</text>
+<path d="M1690.0 245 L1690.0 1055" fill="none" stroke="#DCE5EB" stroke-width="2" stroke-linecap="round"/>
+<text x="1690.0" y="1090" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle">20</text>
+<path d="M1950.0 245 L1950.0 1055" fill="none" stroke="#DCE5EB" stroke-width="2" stroke-linecap="round"/>
+<text x="1950.0" y="1090" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle">25</text>
+<text x="1300.0" y="1140" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="600" text-anchor="middle">Configured initial estimate (minutes)</text>
+<text x="610" y="303" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="500" text-anchor="end">Doctor Consultation</text>
+<rect x="650" y="270" width="1300.0" height="46" rx="8" fill="#327FB5"/>
+<text x="1965.0" y="302" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="start">25</text>
+<text x="610" y="389" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="500" text-anchor="end">Examination Section</text>
+<rect x="650" y="356" width="1040.0" height="46" rx="8" fill="#327FB5"/>
+<text x="1705.0" y="388" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="start">20</text>
+<text x="610" y="475" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="500" text-anchor="end">Document Services</text>
+<rect x="650" y="442" width="1040.0" height="46" rx="8" fill="#327FB5"/>
+<text x="1705.0" y="474" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="start">20</text>
+<text x="610" y="561" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="500" text-anchor="end">Admissions</text>
+<rect x="650" y="528" width="780.0" height="46" rx="8" fill="#327FB5"/>
+<text x="1445.0" y="560" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="start">15</text>
+<text x="610" y="647" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="500" text-anchor="end">Customer Support</text>
+<rect x="650" y="614" width="780.0" height="46" rx="8" fill="#327FB5"/>
+<text x="1445.0" y="646" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="start">15</text>
+<text x="610" y="733" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="500" text-anchor="end">Patient Registration</text>
+<rect x="650" y="700" width="624.0" height="46" rx="8" fill="#327FB5"/>
+<text x="1289.0" y="732" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="start">12</text>
+<text x="610" y="819" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="500" text-anchor="end">Accounts Section</text>
+<rect x="650" y="786" width="520.0" height="46" rx="8" fill="#327FB5"/>
+<text x="1185.0" y="818" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="start">10</text>
+<text x="610" y="905" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="500" text-anchor="end">General Help Desk</text>
+<rect x="650" y="872" width="520.0" height="46" rx="8" fill="#327FB5"/>
+<text x="1185.0" y="904" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="start">10</text>
+<text x="610" y="991" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="500" text-anchor="end">Cash Counter</text>
+<rect x="650" y="958" width="416.0" height="46" rx="8" fill="#327FB5"/>
+<text x="1081.0" y="990" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="start">8</text>
+<path d="M650 1055 L1950 1055" fill="none" stroke="#AEBCC7" stroke-width="2" stroke-linecap="round"/>
+</svg>

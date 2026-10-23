@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1520" viewBox="0 0 2400 1520">
+<defs><filter id="shadow" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#17364b" flood-opacity=".10"/></filter>
+<marker id="arrowBlue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#2878B5"/></marker>
+<marker id="arrowTeal" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#158A88"/></marker>
+<marker id="arrowGold" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#D39A32"/></marker>
+<marker id="arrowRed" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#C35D60"/></marker></defs>
+<rect width="2400" height="1520" fill="#F4F7FA"/>
+<text x="92" y="91" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="42" font-weight="700" text-anchor="start" letter-spacing="0">QueueEase — Queue Workflow</text>
+<text x="94" y="132" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0">Visitor self-service, staff processing, and live updates follow the implemented queue lifecycle</text>
+<path d="M92 162 L2308 162" fill="none" stroke="#D8E1E8" stroke-width="2" stroke-linecap="round"/>
+<text x="94" y="1486" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="start" letter-spacing="0">Figure 8.2  |  Queue workflow and token lifecycle</text>
+<rect x="82" y="205" width="2235" height="510" rx="24" fill="#EDF5FA" stroke="#D7E4ED" stroke-width="2"/>
+<rect x="82" y="756" width="2235" height="515" rx="24" fill="#EEF7F5" stroke="#D5E8E3" stroke-width="2"/>
+<rect x="112" y="225" width="90" height="34" rx="17" fill="#E8F2FA" stroke="#E8F2FA" stroke-width="1"/>
+<text x="157.0" y="248" fill="#2878B5" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle" letter-spacing="0.5">VISITOR</text>
+<rect x="112" y="776" width="90" height="34" rx="17" fill="#E7F4F2" stroke="#E7F4F2" stroke-width="1"/>
+<text x="157.0" y="799" fill="#158A88" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle" letter-spacing="0.5">STAFF</text>
+<rect x="150" y="295" width="330" height="235" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="150" y="295" width="9" height="235" rx="4" fill="#2878B5" stroke="#2878B5" stroke-width="0"/>
+<text x="178" y="334" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Choose</text>
+<text x="178" y="372" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Organization, service</text>
+<text x="178" y="406" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">and optional counter</text>
+<path d="M487 405 L541 405" fill="none" stroke="#2878B5" stroke-width="4" stroke-linecap="round" marker-end="url(#arrowBlue)"/>
+<rect x="555" y="295" width="330" height="235" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="555" y="295" width="9" height="235" rx="4" fill="#D39A32" stroke="#D39A32" stroke-width="0"/>
+<text x="583" y="334" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Validate</text>
+<text x="583" y="372" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Role and active service</text>
+<text x="583" y="406" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Operating schedule</text>
+<text x="583" y="440" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Local date / timezone</text>
+<path d="M892 405 L946 405" fill="none" stroke="#2878B5" stroke-width="4" stroke-linecap="round" marker-end="url(#arrowBlue)"/>
+<rect x="960" y="295" width="330" height="235" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="960" y="295" width="9" height="235" rx="4" fill="#158A88" stroke="#158A88" stroke-width="0"/>
+<text x="988" y="334" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Join queue</text>
+<text x="988" y="372" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Create today’s session</text>
+<text x="988" y="406" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Issue next token number</text>
+<text x="988" y="440" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Save event transactionally</text>
+<path d="M1297 405 L1351 405" fill="none" stroke="#2878B5" stroke-width="4" stroke-linecap="round" marker-end="url(#arrowBlue)"/>
+<rect x="1365" y="295" width="330" height="235" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="1365" y="295" width="9" height="235" rx="4" fill="#2878B5" stroke="#2878B5" stroke-width="0"/>
+<text x="1393" y="334" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Track live</text>
+<text x="1393" y="372" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Token status and queue</text>
+<text x="1393" y="406" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">position • wait estimate</text>
+<path d="M1702 405 L1756 405" fill="none" stroke="#2878B5" stroke-width="4" stroke-linecap="round" marker-end="url(#arrowBlue)"/>
+<rect x="1770" y="295" width="330" height="235" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="1770" y="295" width="9" height="235" rx="4" fill="#158A88" stroke="#158A88" stroke-width="0"/>
+<text x="1798" y="334" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Receive updates</text>
+<text x="1798" y="372" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">SSE queue updates</text>
+<text x="1798" y="406" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">In-app notification</text>
+<text x="1798" y="440" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Updated ETA / next turn</text>
+<text x="630" y="576" fill="#C35D60" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="0">If closed, inactive, or invalid: request is rejected with a clear response</text>
+<path d="M720 540 L720 562" fill="none" stroke="#C35D60" stroke-width="3" stroke-linecap="round"/>
+<text x="145" y="649" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="start" letter-spacing="0">Estimate adapts to completed handling times (recent history); falls back to the service estimate when no history exists.</text>
+<rect x="150" y="884" width="350" height="205" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="150" y="884" width="9" height="205" rx="4" fill="#158A88" stroke="#158A88" stroke-width="0"/>
+<text x="178" y="923" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Assigned queue</text>
+<text x="178" y="961" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">One active service per staff</text>
+<text x="178" y="994" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Counter-scoped where assigned</text>
+<text x="178" y="1027" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Staff must be Online</text>
+<path d="M510 980 L610 980" fill="none" stroke="#158A88" stroke-width="4" stroke-linecap="round" marker-end="url(#arrowTeal)"/>
+<rect x="630" y="914" width="270" height="135" rx="22" fill="#E8F2FA" stroke="#2878B5" stroke-width="3" filter="url(#shadow)"/>
+<text x="765" y="972" fill="#2878B5" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="1">WAITING</text>
+<text x="765" y="1011" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" letter-spacing="0">issued in order</text>
+<path d="M907 980 L967 980" fill="none" stroke="#158A88" stroke-width="4" stroke-linecap="round" marker-end="url(#arrowTeal)"/>
+<rect x="980" y="914" width="270" height="135" rx="22" fill="#FBF3E2" stroke="#D39A32" stroke-width="3" filter="url(#shadow)"/>
+<text x="1115" y="972" fill="#D39A32" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="1">CALLED</text>
+<text x="1115" y="1011" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" letter-spacing="0">accepted by staff</text>
+<path d="M1257 980 L1317 980" fill="none" stroke="#158A88" stroke-width="4" stroke-linecap="round" marker-end="url(#arrowTeal)"/>
+<rect x="1330" y="914" width="270" height="135" rx="22" fill="#E7F4F2" stroke="#158A88" stroke-width="3" filter="url(#shadow)"/>
+<text x="1465" y="972" fill="#158A88" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="1">SERVING</text>
+<text x="1465" y="1011" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" letter-spacing="0">service in progress</text>
+<path d="M1607 980 L1667 980" fill="none" stroke="#158A88" stroke-width="4" stroke-linecap="round" marker-end="url(#arrowTeal)"/>
+<rect x="1680" y="914" width="270" height="135" rx="22" fill="#E8EDF2" stroke="#15324B" stroke-width="3" filter="url(#shadow)"/>
+<text x="1815" y="972" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="1">COMPLETED</text>
+<text x="1815" y="1011" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" letter-spacing="0">terminal state</text>
+<text x="1042" y="1090" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="15" font-weight="500" text-anchor="middle" letter-spacing="0">staff accepts next token</text>
+<text x="1380" y="1090" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="15" font-weight="500" text-anchor="middle" letter-spacing="0">staff starts service</text>
+<path d="M765 1058 V1150 H725" fill="none" stroke="#C35D60" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowRed)"/>
+<path d="M1115 1058 V1150 H1135" fill="none" stroke="#C35D60" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowRed)"/>
+<rect x="545" y="1110" width="330" height="78" rx="18" fill="#FAEDEF" stroke="#E6C6C9" stroke-width="2"/>
+<text x="710" y="1158" fill="#C35D60" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" text-anchor="middle" letter-spacing="0">CANCELLED • visitor request</text>
+<rect x="990" y="1110" width="340" height="78" rx="18" fill="#FAEDEF" stroke="#E6C6C9" stroke-width="2"/>
+<text x="1160" y="1158" fill="#C35D60" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="700" text-anchor="middle" letter-spacing="0">SKIPPED • staff action</text>
+<path d="M1820 980 H1960 V1080 H2110" fill="none" stroke="#D39A32" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowGold)"/>
+<rect x="1960" y="1081" width="320" height="133" rx="20" fill="#FBF3E2" stroke="#E7D7B1" stroke-width="2"/>
+<text x="2120" y="1123" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="700" text-anchor="middle" letter-spacing="0">Commit state + event</text>
+<text x="2120" y="1155" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" letter-spacing="0">Notify queue visitors</text>
+<text x="2120" y="1183" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="middle" letter-spacing="0">Recalculate position / ETA</text>
+<path d="M2120 1075 V680 H2040 V535" fill="none" stroke="#158A88" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 8" marker-end="url(#arrowTeal)"/>
+<rect x="1850" y="647" width="178" height="34" rx="17" fill="#E7F4F2" stroke="#E7F4F2" stroke-width="1"/>
+<text x="1939.0" y="670" fill="#158A88" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle" letter-spacing="0.5">Realtime refresh</text>
+<text x="1120" y="1322" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="500" text-anchor="middle" letter-spacing="0">Queue changes are stored in PostgreSQL and broadcast to connected visitors through server-sent events.</text>
+</svg>

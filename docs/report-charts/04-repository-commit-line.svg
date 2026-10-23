@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1320" viewBox="0 0 2200 1320">
+<defs><filter id="shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#18334a" flood-opacity=".09"/></filter></defs>
+<rect width="2200" height="1320" fill="#FFFFFF"/>
+<text x="100" y="95" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="42" font-weight="700" text-anchor="start">Repository Commit Activity</text>
+<text x="102" y="140" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start">Daily commits recorded in the visible Git history • 18–22 October 2026</text>
+<path d="M100 174 L2100 174" fill="none" stroke="#DCE5EB" stroke-width="2" stroke-linecap="round"/>
+<text x="102" y="1288" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start">Source: current repository Git history • excludes uncommitted work and any work not recorded as a commit</text>
+<text x="2100" y="1288" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" text-anchor="end">Chart 8.7  |  Line chart</text>
+<path d="M300 990.0 L2020 990.0" fill="none" stroke="#DCE5EB" stroke-width="2" stroke-linecap="round"/>
+<text x="278" y="996.0" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="end">0</text>
+<path d="M300 812.5 L2020 812.5" fill="none" stroke="#DCE5EB" stroke-width="2" stroke-linecap="round"/>
+<text x="278" y="818.5" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="end">1</text>
+<path d="M300 635.0 L2020 635.0" fill="none" stroke="#DCE5EB" stroke-width="2" stroke-linecap="round"/>
+<text x="278" y="641.0" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="end">2</text>
+<path d="M300 457.5 L2020 457.5" fill="none" stroke="#DCE5EB" stroke-width="2" stroke-linecap="round"/>
+<text x="278" y="463.5" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="end">3</text>
+<path d="M300 280.0 L2020 280.0" fill="none" stroke="#DCE5EB" stroke-width="2" stroke-linecap="round"/>
+<text x="278" y="286.0" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="end">4</text>
+<text x="130" y="640" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="600" text-anchor="middle">Commits</text>
+<path d="M 400 457.5 L 800 812.5 L 1200 990.0 L 1600 457.5 L 2000 457.5" fill="none" stroke="#327FB5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="400" cy="457.5" r="12" fill="#327FB5" stroke="#FFFFFF" stroke-width="4"/>
+<text x="400" y="431.5" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">3</text>
+<text x="400" y="1045" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="500" text-anchor="middle">18 Oct</text>
+<circle cx="800" cy="812.5" r="12" fill="#327FB5" stroke="#FFFFFF" stroke-width="4"/>
+<text x="800" y="786.5" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">1</text>
+<text x="800" y="1045" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="500" text-anchor="middle">19 Oct</text>
+<circle cx="1200" cy="990.0" r="12" fill="#327FB5" stroke="#FFFFFF" stroke-width="4"/>
+<text x="1200" y="964.0" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">0</text>
+<text x="1200" y="1045" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="500" text-anchor="middle">20 Oct</text>
+<circle cx="1600" cy="457.5" r="12" fill="#327FB5" stroke="#FFFFFF" stroke-width="4"/>
+<text x="1600" y="431.5" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">3</text>
+<text x="1600" y="1045" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="500" text-anchor="middle">21 Oct</text>
+<circle cx="2000" cy="457.5" r="12" fill="#327FB5" stroke="#FFFFFF" stroke-width="4"/>
+<text x="2000" y="431.5" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">3</text>
+<text x="2000" y="1045" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="500" text-anchor="middle">22 Oct</text>
+<path d="M300 990 L2020 990" fill="none" stroke="#AEBCC7" stroke-width="2" stroke-linecap="round"/>
+<text x="1160.0" y="1140" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="600" text-anchor="middle">Commit date in October 2026</text>
+</svg>

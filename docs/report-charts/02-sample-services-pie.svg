@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1320" viewBox="0 0 2200 1320">
+<defs><filter id="shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#18334a" flood-opacity=".09"/></filter></defs>
+<rect width="2200" height="1320" fill="#FFFFFF"/>
+<text x="100" y="95" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="42" font-weight="700" text-anchor="start">Seeded Sample Services by Sector</text>
+<text x="102" y="140" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start">Share of the 9 example services provided in the project seed data</text>
+<path d="M100 174 L2100 174" fill="none" stroke="#DCE5EB" stroke-width="2" stroke-linecap="round"/>
+<text x="102" y="1288" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start">Source: backend/prisma/seed.js • counts describe seeded examples, not live platform usage</text>
+<text x="2100" y="1288" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" text-anchor="end">Chart 8.5  |  Pie chart</text>
+<path d="M 770.00 720.00 L 770.00 300.00 A 420 420 0 0 1 1133.73 930.00 Z" fill="#327FB5" stroke="white" stroke-width="5"/>
+<text x="1010.0622419290464" y="589.4000000000001" fill="#FFFFFF" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle">33.3%</text>
+<path d="M 770.00 720.00 L 1133.73 930.00 A 420 420 0 0 1 626.35 1114.67 Z" fill="#168B89" stroke="white" stroke-width="5"/>
+<text x="864.8079837298753" y="988.4827944818537" fill="#FFFFFF" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle">22.2%</text>
+<path d="M 770.00 720.00 L 626.35 1114.67 A 420 420 0 0 1 356.38 647.07 Z" fill="#D59B32" stroke="white" stroke-width="5"/>
+<text x="529.9377580709536" y="866.5999999999999" fill="#FFFFFF" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle">22.2%</text>
+<path d="M 770.00 720.00 L 356.38 647.07 A 420 420 0 0 1 500.03 398.26 Z" fill="#C95F68" stroke="white" stroke-width="5"/>
+<text x="529.9377580709536" y="589.4" fill="#FFFFFF" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle">11.1%</text>
+<path d="M 770.00 720.00 L 500.03 398.26 A 420 420 0 0 1 770.00 300.00 Z" fill="#7566AE" stroke="white" stroke-width="5"/>
+<text x="675.1920162701244" y="467.5172055181463" fill="#FFFFFF" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle">11.1%</text>
+<circle cx="770" cy="720" r="177" fill="#FFFFFF" stroke="white" stroke-width="0"/>
+<text x="770" y="712" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="62" font-weight="700" text-anchor="middle">9</text>
+<text x="770" y="753" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="19" font-weight="500" text-anchor="middle">sample services</text>
+<text x="1390" y="330" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="start">SECTOR</text>
+<text x="2020" y="330" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="end">COUNT</text>
+<circle cx="1400" cy="398" r="12" fill="#327FB5" stroke="#327FB5" stroke-width="0"/>
+<text x="1440" y="405" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="23" font-weight="600" text-anchor="start">Colleges</text>
+<text x="2020" y="405" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="end">3</text>
+<text x="1440" y="440" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start">33.3% of seeded services</text>
+<path d="M1390 467 L2020 467" fill="none" stroke="#DCE5EB" stroke-width="1" stroke-linecap="round"/>
+<circle cx="1400" cy="530" r="12" fill="#168B89" stroke="#168B89" stroke-width="0"/>
+<text x="1440" y="537" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="23" font-weight="600" text-anchor="start">Hospitals</text>
+<text x="2020" y="537" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="end">2</text>
+<text x="1440" y="572" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start">22.2% of seeded services</text>
+<path d="M1390 599 L2020 599" fill="none" stroke="#DCE5EB" stroke-width="1" stroke-linecap="round"/>
+<circle cx="1400" cy="662" r="12" fill="#D59B32" stroke="#D59B32" stroke-width="0"/>
+<text x="1440" y="669" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="23" font-weight="600" text-anchor="start">Banks</text>
+<text x="2020" y="669" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="end">2</text>
+<text x="1440" y="704" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start">22.2% of seeded services</text>
+<path d="M1390 731 L2020 731" fill="none" stroke="#DCE5EB" stroke-width="1" stroke-linecap="round"/>
+<circle cx="1400" cy="794" r="12" fill="#C95F68" stroke="#C95F68" stroke-width="0"/>
+<text x="1440" y="801" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="23" font-weight="600" text-anchor="start">Government Offices</text>
+<text x="2020" y="801" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="end">1</text>
+<text x="1440" y="836" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start">11.1% of seeded services</text>
+<path d="M1390 863 L2020 863" fill="none" stroke="#DCE5EB" stroke-width="1" stroke-linecap="round"/>
+<circle cx="1400" cy="926" r="12" fill="#7566AE" stroke="#7566AE" stroke-width="0"/>
+<text x="1440" y="933" fill="#293F50" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="23" font-weight="600" text-anchor="start">Other Services</text>
+<text x="2020" y="933" fill="#18334A" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="end">1</text>
+<text x="1440" y="968" fill="#647786" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start">11.1% of seeded services</text>
+</svg>

@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1260" viewBox="0 0 2400 1260">
+<defs><filter id="shadow" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="5" stdDeviation="8" flood-color="#17364b" flood-opacity=".10"/></filter>
+<marker id="arrowBlue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#2878B5"/></marker>
+<marker id="arrowTeal" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#158A88"/></marker>
+<marker id="arrowGold" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#D39A32"/></marker>
+<marker id="arrowRed" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#C35D60"/></marker></defs>
+<rect width="2400" height="1260" fill="#F4F7FA"/>
+<text x="92" y="91" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="42" font-weight="700" text-anchor="start" letter-spacing="0">QueueEase — System Architecture</text>
+<text x="94" y="132" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" letter-spacing="0">Implemented application components and the data / event paths between them</text>
+<path d="M92 162 L2308 162" fill="none" stroke="#D8E1E8" stroke-width="2" stroke-linecap="round"/>
+<text x="94" y="1226" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="16" font-weight="500" text-anchor="start" letter-spacing="0">Figure 8.1  |  System architecture</text>
+<text x="95" y="213" fill="#2878B5" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="start" letter-spacing="2">CLIENTS</text>
+<text x="705" y="213" fill="#158A88" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="start" letter-spacing="2">APPLICATION SERVER</text>
+<text x="1724" y="213" fill="#D39A32" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="start" letter-spacing="2">PERSISTENCE &amp; DELIVERY</text>
+<rect x="82" y="242" width="505" height="850" rx="26" fill="#EDF4F9" stroke="#D5E1EA" stroke-width="2"/>
+<rect x="112" y="285" width="445" height="134" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="112" y="285" width="9" height="134" rx="4" fill="#2878B5" stroke="#2878B5" stroke-width="0"/>
+<text x="140" y="324" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Visitor portal</text>
+<text x="140" y="362" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Find an organization and service</text>
+<text x="140" y="393" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Join queue • track token • notifications</text>
+<rect x="112" y="450" width="445" height="134" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="112" y="450" width="9" height="134" rx="4" fill="#158A88" stroke="#158A88" stroke-width="0"/>
+<text x="140" y="489" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Staff workspace</text>
+<text x="140" y="527" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Assigned-service queue actions</text>
+<text x="140" y="558" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Availability • serve • complete / skip</text>
+<rect x="112" y="615" width="445" height="134" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="112" y="615" width="9" height="134" rx="4" fill="#D39A32" stroke="#D39A32" stroke-width="0"/>
+<text x="140" y="654" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Organization admin</text>
+<text x="140" y="692" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Manage organization staff and services</text>
+<text x="140" y="723" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Configure operating schedules</text>
+<rect x="112" y="780" width="445" height="134" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="112" y="780" width="9" height="134" rx="4" fill="#C35D60" stroke="#C35D60" stroke-width="0"/>
+<text x="140" y="819" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Platform admin</text>
+<text x="140" y="857" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Provision organization administrators</text>
+<text x="140" y="888" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">View platform-wide metrics</text>
+<rect x="112" y="945" width="445" height="105" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="112" y="945" width="9" height="105" rx="4" fill="#2878B5" stroke="#2878B5" stroke-width="0"/>
+<text x="140" y="984" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">React + Vite UI</text>
+<text x="140" y="1022" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Role-aware pages • responsive interface</text>
+<rect x="635" y="242" width="965" height="850" rx="26" fill="#EAF5F3" stroke="#CAE2DE" stroke-width="2"/>
+<rect x="674" y="285" width="875" height="148" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="674" y="285" width="9" height="148" rx="4" fill="#158A88" stroke="#158A88" stroke-width="0"/>
+<text x="702" y="324" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Express REST API</text>
+<text x="702" y="362" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">JSON routes for auth, organizations, tokens, staff, notifications</text>
+<text x="702" y="393" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Platform admin • organization admin • health • inquiry</text>
+<rect x="674" y="466" width="875" height="142" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="674" y="466" width="9" height="142" rx="4" fill="#2878B5" stroke="#2878B5" stroke-width="0"/>
+<text x="702" y="505" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Middleware &amp; access control</text>
+<text x="702" y="543" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Cookie-session authentication • role checks • tenant scoping</text>
+<text x="702" y="574" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">CORS • request limits • security headers • rate limits</text>
+<rect x="674" y="642" width="415" height="182" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="674" y="642" width="9" height="182" rx="4" fill="#D39A32" stroke="#D39A32" stroke-width="0"/>
+<text x="702" y="681" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Queue and schedule services</text>
+<text x="702" y="719" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Queue order and state transitions</text>
+<text x="702" y="750" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Schedule / timezone validation</text>
+<text x="702" y="781" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Adaptive wait-time estimation</text>
+<rect x="1129" y="642" width="420" height="182" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="1129" y="642" width="9" height="182" rx="4" fill="#158A88" stroke="#158A88" stroke-width="0"/>
+<text x="1157" y="681" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Realtime &amp; messaging</text>
+<text x="1157" y="719" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Server-sent events (SSE)</text>
+<text x="1157" y="750" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Visitor notifications</text>
+<text x="1157" y="781" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">PostgreSQL event relay</text>
+<rect x="674" y="856" width="875" height="156" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="674" y="856" width="9" height="156" rx="4" fill="#15324B" stroke="#15324B" stroke-width="0"/>
+<text x="702" y="895" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Prisma data access layer</text>
+<text x="702" y="933" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Typed persistence operations and transactions</text>
+<text x="702" y="964" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Queue actions and event records committed together</text>
+<rect x="1650" y="242" width="665" height="850" rx="26" fill="#FBF5E8" stroke="#E7D7B1" stroke-width="2"/>
+<rect x="1690" y="285" width="585" height="225" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="1690" y="285" width="9" height="225" rx="4" fill="#D39A32" stroke="#D39A32" stroke-width="0"/>
+<text x="1718" y="324" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">PostgreSQL database</text>
+<text x="1718" y="362" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Organizations • users • roles</text>
+<text x="1718" y="394" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Services • counters • staff assignments</text>
+<text x="1718" y="426" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Queue sessions • tokens • queue events</text>
+<text x="1718" y="458" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Notifications • audit • auth sessions</text>
+<rect x="1690" y="553" width="585" height="168" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="1690" y="553" width="9" height="168" rx="4" fill="#158A88" stroke="#158A88" stroke-width="0"/>
+<text x="1718" y="592" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">Realtime relay tables</text>
+<text x="1718" y="630" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">RealtimeMessage for cross-process SSE delivery</text>
+<text x="1718" y="661" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Shared rate-limit buckets</text>
+<text x="1718" y="692" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Short-lived relay cleanup</text>
+<rect x="1690" y="764" width="585" height="135" rx="18" fill="#FFFFFF" stroke="#D7E1E8" stroke-width="2" filter="url(#shadow)"/>
+<rect x="1690" y="764" width="9" height="135" rx="4" fill="#2878B5" stroke="#2878B5" stroke-width="0"/>
+<text x="1718" y="803" fill="#15324B" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" letter-spacing="0">SMTP provider</text>
+<text x="1718" y="841" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Password recovery email</text>
+<text x="1718" y="872" fill="#5E7180" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Organization inquiry delivery</text>
+<path d="M587 355 H630 V350 H668" fill="none" stroke="#2878B5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowBlue)"/>
+<path d="M587 520 H618 V365 H668" fill="none" stroke="#158A88" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowTeal)"/>
+<path d="M587 685 H610 V380 H668" fill="none" stroke="#D39A32" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowGold)"/>
+<path d="M587 850 H602 V395 H668" fill="none" stroke="#C35D60" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowRed)"/>
+<path d="M1110 433 V460" fill="none" stroke="#158A88" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowTeal)"/>
+<path d="M1110 608 V635 H880 V636" fill="none" stroke="#2878B5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowBlue)"/>
+<path d="M1110 608 V635 H1335 V636" fill="none" stroke="#158A88" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowTeal)"/>
+<path d="M880 828 V846" fill="none" stroke="#D39A32" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowGold)"/>
+<path d="M1337 828 V838 H1325 V846" fill="none" stroke="#158A88" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowTeal)"/>
+<path d="M1550 910 H1630 V400 H1684" fill="none" stroke="#D39A32" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowGold)"/>
+<path d="M1550 916 H1610 V620 H1684" fill="none" stroke="#158A88" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowTeal)"/>
+<path d="M1550 500 H1620 V830 H1684" fill="none" stroke="#2878B5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 9" marker-end="url(#arrowBlue)"/>
+<path d="M1700 705 H1628 V1130 H400 V1098" fill="none" stroke="#158A88" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 9" marker-end="url(#arrowTeal)"/>
+<rect x="1015" y="1142" width="398" height="34" rx="17" fill="#E7F4F2" stroke="#E7F4F2" stroke-width="1"/>
+<text x="1214.0" y="1165" fill="#158A88" font-family="Aptos,Segoe UI,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle" letter-spacing="0.5">Live queue events to connected clients</text>
+</svg>
