@@ -1,0 +1,304 @@
+QUEUEEASE DATABASE QUERIES FOR pgAdmin
+======================================
+
+These are read-only PostgreSQL SELECT queries. In pgAdmin, select the QueueEase database, open Tools > Query Tool, paste one query, and click Execute.
+The queries match the project Prisma schema. Double quotes around mixed-case names are required in PostgreSQL.
+Sensitive password, session, reset-token, CAPTCHA-answer, and platform-ticket hashes are not selected.
+
+
+1. ORGANIZATION SETUP
+---------------------
+
+1.1 Main organizations
+What it does: Lists parent organizations and their status.
+
+SELECT id, name, description, status, "createdAt", "updatedAt"
+FROM public."MainOrganization"
+ORDER BY name;
+
+
+1.2 Organizations
+What it does: Lists organizations, contact details, status, timezone, and parent organization.
+
+SELECT o.id, mo.name AS main_organization, o.name, o.sector,
+       o.description, o.location, o.address, o."contactEmail", o.phone,
+       o.status, o.timezone, o."createdAt", o."updatedAt"
+FROM public."Organization" AS o
+LEFT JOIN public."MainOrganization" AS mo
+       ON mo.id = o."mainOrganizationId"
+ORDER BY o.name;
+
+
+2. USERS AND ACCESS ROLES
+-------------------------
+
+2.1 User accounts
+What it does: Lists user profile, contact, organization, role, status, and staff availability. Password hashes are excluded.
+
+SELECT u.id, o.name AS organization, u.name, u.email, u.mobile,
+       u.role, u.status, u.availability, u."createdAt", u."updatedAt"
+FROM public."User" AS u
+LEFT JOIN public."Organization" AS o ON o.id = u."organizationId"
+ORDER BY o.name NULLS FIRST, u.role, u.name;
+
+
+2.2 Organization administrator assignment history
+What it does: Shows when an organization administrator was assigned or replaced and who performed the assignment.
+
+SELECT a.id, o.name AS organization, a.action,
+       a."adminName", a."adminEmail",
+       a."assignedByName", a."assignedByEmail", a."createdAt"
+FROM public."OrganizationAdminAssignment" AS a
+JOIN public."Organization" AS o ON o.id = a."organizationId"
+ORDER BY a."createdAt" DESC;
+
+
+2.3 Platform administrator profile metadata
+What it does: Lists platform admin profile information without password hashes.
+
+SELECT pac.id, pac.name, pac.email, u.status AS linked_user_status,
+       pac."createdAt", pac."updatedAt"
+FROM public."PlatformAdminCredential" AS pac
+LEFT JOIN public."User" AS u ON u.id = pac."userId"
+ORDER BY pac.name;
+
+
+3. SERVICES, COUNTERS, AND STAFF ASSIGNMENTS
+--------------------------------------------
+
+3.1 Services
+What it does: Lists services with organization, description, estimated waiting time, status, and settings.
+
+SELECT s.id, o.name AS organization, s.name AS service,
+       s.description, s."estimatedWaitMinutes", s.status,
+       s.settings, s."createdAt", s."updatedAt"
+FROM public."Service" AS s
+JOIN public."Organization" AS o ON o.id = s."organizationId"
+ORDER BY o.name, s.name;
+
+
+3.2 Counters
+What it does: Lists counters and their organization and service.
+
+SELECT c.id, o.name AS organization, s.name AS service,
+       c.label AS counter, c.location, c.status,
+       c."createdAt", c."updatedAt"
+FROM public."Counter" AS c
+JOIN public."Organization" AS o ON o.id = c."organizationId"
+JOIN public."Service" AS s ON s.id = c."serviceId"
+ORDER BY o.name, s.name, c.label;
+
+
+3.3 Staff-service assignments
+What it does: Shows which staff members are assigned to each service and counter.
+
+SELECT ss.id AS assignment_id, o.name AS organization,
+       u.id AS staff_id, u.name AS staff_name, u.email,
+       s.name AS service, c.label AS counter, ss."createdAt"
+FROM public."StaffService" AS ss
+JOIN public."User" AS u ON u.id = ss."staffId"
+JOIN public."Service" AS s ON s.id = ss."serviceId"
+JOIN public."Organization" AS o ON o.id = s."organizationId"
+LEFT JOIN public."Counter" AS c ON c.id = ss."counterId"
+ORDER BY o.name, s.name, u.name;
+
+
+4. QUEUE AND TOKEN MANAGEMENT
+----------------------------
+
+4.1 Queue sessions
+What it does: Lists queue sessions by service and date, including open/closed status and token sequence.
+
+SELECT qs.id, o.name AS organization, s.name AS service,
+       qs."sessionDate", qs.status, qs."tokenSequence",
+       qs."createdAt", qs."updatedAt"
+FROM public."QueueSession" AS qs
+JOIN public."Organization" AS o ON o.id = qs."organizationId"
+JOIN public."Service" AS s ON s.id = qs."serviceId"
+ORDER BY qs."sessionDate" DESC, o.name, s.name;
+
+
+4.2 Tokens
+What it does: Lists issued tokens with queue, service, counter, visitor, status, and lifecycle timestamps.
+
+SELECT t.id, o.name AS organization, s.name AS service,
+       qs."sessionDate", t."tokenNumber", t.status AS token_status,
+       u.name AS visitor_name, c.label AS counter,
+       t."issuedAt", t."calledAt", t."servingAt",
+       t."completedAt", t."skippedAt", t."cancelledAt"
+FROM public."Token" AS t
+JOIN public."QueueSession" AS qs ON qs.id = t."sessionId"
+JOIN public."Organization" AS o ON o.id = qs."organizationId"
+JOIN public."Service" AS s ON s.id = qs."serviceId"
+LEFT JOIN public."User" AS u ON u.id = t."userId"
+LEFT JOIN public."Counter" AS c ON c.id = t."counterId"
+ORDER BY t."issuedAt" DESC;
+
+To limit this output to 200 records, add this line after the ORDER BY line:
+LIMIT 200;
+
+
+4.3 Queue events
+What it does: Shows token activity such as issue, call, serve, skip, complete, or cancel.
+
+SELECT e.id, o.name AS organization, s.name AS service,
+       t."tokenNumber", e."eventType", e."eventTime", e.note,
+       u.name AS actor_name
+FROM public."QueueEvent" AS e
+JOIN public."Token" AS t ON t.id = e."tokenId"
+JOIN public."QueueSession" AS qs ON qs.id = t."sessionId"
+JOIN public."Organization" AS o ON o.id = qs."organizationId"
+JOIN public."Service" AS s ON s.id = qs."serviceId"
+LEFT JOIN public."User" AS u ON u.id = e."actorUserId"
+ORDER BY e."eventTime" DESC;
+
+
+4.4 Today's token totals by service
+What it does: Counts today's tokens per service by status, using India time.
+
+SELECT o.name AS organization, s.name AS service,
+       COUNT(t.id) AS total_tokens,
+       COUNT(t.id) FILTER (WHERE t.status = 'WAITING') AS waiting,
+       COUNT(t.id) FILTER (WHERE t.status = 'CALLED') AS called,
+       COUNT(t.id) FILTER (WHERE t.status = 'SERVING') AS serving,
+       COUNT(t.id) FILTER (WHERE t.status = 'COMPLETED') AS completed,
+       COUNT(t.id) FILTER (WHERE t.status = 'SKIPPED') AS skipped,
+       COUNT(t.id) FILTER (WHERE t.status = 'CANCELLED') AS cancelled
+FROM public."QueueSession" AS qs
+JOIN public."Organization" AS o ON o.id = qs."organizationId"
+JOIN public."Service" AS s ON s.id = qs."serviceId"
+LEFT JOIN public."Token" AS t ON t."sessionId" = qs.id
+WHERE qs."sessionDate" = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date
+GROUP BY o.name, s.name
+ORDER BY o.name, s.name;
+
+
+5. NOTIFICATIONS AND AUDIT HISTORY
+----------------------------------
+
+5.1 Notifications
+What it does: Lists notification recipient, type, title, message, read time, and linked token.
+
+SELECT n.id, u.name AS recipient, u.email AS recipient_email,
+       n.type, n.title, n.message, n."readAt", n."createdAt",
+       t."tokenNumber"
+FROM public."Notification" AS n
+JOIN public."User" AS u ON u.id = n."userId"
+LEFT JOIN public."Token" AS t ON t.id = n."tokenId"
+ORDER BY n."createdAt" DESC;
+
+
+5.2 Audit logs
+What it does: Shows recorded actions, actor, affected entity, organization, and JSON details.
+
+SELECT a.id, o.name AS organization, a.action,
+       a."entityType", a."entityId",
+       a."actorName", a."actorEmail", a.details, a."createdAt"
+FROM public."AuditLog" AS a
+LEFT JOIN public."Organization" AS o ON o.id = a."organizationId"
+ORDER BY a."createdAt" DESC;
+
+
+6. AUTHENTICATION AND SYSTEM RECORDS
+------------------------------------
+
+6.1 Login session metadata
+What it does: Shows session lifecycle and state without exposing session token hashes.
+
+SELECT u.email, u.role, s.id AS session_id,
+       s."createdAt", s."lastUsedAt", s."expiresAt", s."revokedAt",
+       CASE
+         WHEN s."revokedAt" IS NOT NULL THEN 'REVOKED'
+         WHEN s."expiresAt" <= CURRENT_TIMESTAMP THEN 'EXPIRED'
+         ELSE 'ACTIVE'
+       END AS session_state
+FROM public."Session" AS s
+JOIN public."User" AS u ON u.id = s."userId"
+ORDER BY s."createdAt" DESC;
+
+
+6.2 Password reset request metadata
+What it does: Shows whether reset requests are pending, used, or expired, without reset-token hashes.
+
+SELECT u.email, prt.id AS reset_record_id,
+       prt."createdAt", prt."expiresAt", prt."usedAt",
+       CASE
+         WHEN prt."usedAt" IS NOT NULL THEN 'USED'
+         WHEN prt."expiresAt" <= CURRENT_TIMESTAMP THEN 'EXPIRED'
+         ELSE 'PENDING'
+       END AS reset_state
+FROM public."PasswordResetToken" AS prt
+JOIN public."User" AS u ON u.id = prt."userId"
+ORDER BY prt."createdAt" DESC;
+
+
+6.3 Platform access ticket metadata
+What it does: Lists ticket creation and expiry times without exposing ticket hashes.
+
+SELECT c.name AS credential_name, c.email,
+       t."created_at", t."expires_at"
+FROM public."PlatformAccessTicket" AS t
+JOIN public."PlatformAdminCredential" AS c
+  ON c.id = t."credential_id"
+ORDER BY t."created_at" DESC;
+
+
+6.4 CAPTCHA challenge metadata
+What it does: Lists CAPTCHA challenge creation and expiry times without answer hashes.
+
+SELECT id, "createdAt", "expiresAt",
+       CASE
+         WHEN "expiresAt" <= CURRENT_TIMESTAMP THEN 'EXPIRED'
+         ELSE 'ACTIVE'
+       END AS challenge_state
+FROM public."CaptchaChallenge"
+ORDER BY "createdAt" DESC;
+
+
+6.5 API rate-limit counters
+What it does: Shows request-count buckets and their time windows. Bucket keys may contain identifying values; do not share this output publicly.
+
+SELECT bucket_key, window_start, hits
+FROM public."ApiRateLimit"
+ORDER BY window_start DESC;
+
+
+6.6 Realtime messages
+What it does: Lists saved realtime event names, timestamps, and JSON event data.
+
+SELECT id, source_id, user_id, event_name, data, created_at
+FROM public."RealtimeMessage"
+ORDER BY created_at DESC;
+
+
+7. QUICK ROW COUNTS FOR ALL QUEUEEASE TABLES
+--------------------------------------------
+What it does: Returns one row per application table and counts its records.
+
+SELECT 'MainOrganization' AS table_name, COUNT(*) AS row_count FROM public."MainOrganization"
+UNION ALL SELECT 'Organization', COUNT(*) FROM public."Organization"
+UNION ALL SELECT 'User', COUNT(*) FROM public."User"
+UNION ALL SELECT 'Service', COUNT(*) FROM public."Service"
+UNION ALL SELECT 'StaffService', COUNT(*) FROM public."StaffService"
+UNION ALL SELECT 'Counter', COUNT(*) FROM public."Counter"
+UNION ALL SELECT 'QueueSession', COUNT(*) FROM public."QueueSession"
+UNION ALL SELECT 'Token', COUNT(*) FROM public."Token"
+UNION ALL SELECT 'QueueEvent', COUNT(*) FROM public."QueueEvent"
+UNION ALL SELECT 'Session', COUNT(*) FROM public."Session"
+UNION ALL SELECT 'PasswordResetToken', COUNT(*) FROM public."PasswordResetToken"
+UNION ALL SELECT 'Notification', COUNT(*) FROM public."Notification"
+UNION ALL SELECT 'OrganizationAdminAssignment', COUNT(*) FROM public."OrganizationAdminAssignment"
+UNION ALL SELECT 'PlatformAdminCredential', COUNT(*) FROM public."PlatformAdminCredential"
+UNION ALL SELECT 'PlatformAccessTicket', COUNT(*) FROM public."PlatformAccessTicket"
+UNION ALL SELECT 'CaptchaChallenge', COUNT(*) FROM public."CaptchaChallenge"
+UNION ALL SELECT 'AuditLog', COUNT(*) FROM public."AuditLog"
+UNION ALL SELECT 'ApiRateLimit', COUNT(*) FROM public."ApiRateLimit"
+UNION ALL SELECT 'RealtimeMessage', COUNT(*) FROM public."RealtimeMessage"
+ORDER BY table_name;
+
+
+NOTES
+-----
+All queries above use SELECT and only read data; they do not insert, update, or delete records.
+The database schema is case-sensitive for mixed-case table and column names, so keep the double quotes as shown.
+Some system tables can contain personal or operational information. Use and share query results appropriately.
