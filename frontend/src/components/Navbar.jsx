@@ -696,7 +696,7 @@ export default function Navbar() {
           TOP NAVBAR
       ======================================================= */}
 
-        <header className={`sticky top-0 z-50 w-full border-b shadow-[0_4px_24px_rgba(16,32,80,.12)] backdrop-blur-2xl ${themedDark ? "qe-app-header border-white/10 bg-[#0d1730] text-white" : "border-slate-200/80 bg-white/95 text-slate-900"}`}>
+        <header className={`mobile-safe-header sticky top-0 z-50 w-full border-b shadow-[0_4px_24px_rgba(16,32,80,.12)] backdrop-blur-2xl ${themedDark ? "qe-app-header border-white/10 bg-[#0d1730] text-white" : "border-slate-200/80 bg-white/95 text-slate-900"}`}>
 
         <nav className={`relative flex items-center justify-between px-4 py-3 ${user ? "w-full" : "mx-auto max-w-7xl sm:px-6 lg:px-8"}`}>
 

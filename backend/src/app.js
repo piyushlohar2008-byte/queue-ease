@@ -16,6 +16,13 @@ import inquiryRoutes from "./routes/inquiry.routes.js";
 
 const app = express();
 
+const allowedOrigins = new Set(
+  (process.env.CORS_ORIGINS || process.env.FRONTEND_URL || "http://localhost:5173")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+);
+
 app.disable("x-powered-by");
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -42,10 +49,24 @@ if (process.env.TRUST_PROXY) {
 
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    origin(origin, callback) {
+      if (!origin) return callback(null, false);
+      return callback(null, allowedOrigins.has(origin) ? origin : false);
+    },
     credentials: true,
   })
 );
+
+// Credentialed cross-origin cookies require SameSite=None. Check browser
+// origins on unsafe methods as a CSRF guard; native HTTP clients may omit Origin.
+app.use((req, res, next) => {
+  if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) return next();
+  const origin = req.get("Origin");
+  if (origin && !allowedOrigins.has(origin)) {
+    return res.status(403).json({ success: false, message: "Request origin is not allowed." });
+  }
+  return next();
+});
 
 app.use(express.json({ limit: "100kb" }));
 app.use((req, res, next) => {

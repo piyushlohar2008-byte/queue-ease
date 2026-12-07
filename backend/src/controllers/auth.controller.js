@@ -7,6 +7,7 @@ import { getOrganizationDate } from "../services/date.service.js";
 import { writeAuditLog } from "../services/audit.service.js";
 import { publishQueueUpdate } from "../services/queue-update.service.js";
 import { consumeCaptchaChallenge } from "../services/captcha.service.js";
+import { sessionCookieOptions } from "../config/session-cookie.js";
 
 const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
 const COOKIE_NAME = "dqms_session";
@@ -18,14 +19,6 @@ const exceedsBcryptInputLimit = (value) => Buffer.byteLength(value, "utf8") > 72
 
 const hashSessionToken = (token) =>
   createHash("sha256").update(token).digest("hex");
-
-const cookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
-  path: "/",
-  maxAge: SESSION_DURATION_MS,
-};
 
 const createUserSession = async (user, res) => {
   const sessionToken = randomBytes(32).toString("hex");
@@ -40,7 +33,7 @@ const createUserSession = async (user, res) => {
     },
   });
 
-  res.cookie(COOKIE_NAME, sessionToken, cookieOptions);
+  res.cookie(COOKIE_NAME, sessionToken, sessionCookieOptions(SESSION_DURATION_MS));
 };
 
 const publicUser = (user) => ({
@@ -338,12 +331,7 @@ export const logout = async (req, res) => {
       });
     }
 
-    res.clearCookie(COOKIE_NAME, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-    });
+    res.clearCookie(COOKIE_NAME, sessionCookieOptions());
 
     return res.status(200).json({
       success: true,
@@ -370,12 +358,7 @@ export const deleteAccount = async (req, res) => {
       },
     });
 
-    res.clearCookie(COOKIE_NAME, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-    });
+    res.clearCookie(COOKIE_NAME, sessionCookieOptions());
 
     return res.status(200).json({
       success: true,

@@ -13,6 +13,7 @@ export default function NotificationBell() {
   } = useNotifications();
 
   const [isOpen, setIsOpen] = useState(false);
+  const [currentTime, setCurrentTime] = useState(null);
 
   const containerRef = useRef(null);
 
@@ -43,6 +44,14 @@ export default function NotificationBell() {
     };
   }, []);
 
+  useEffect(() => {
+    const updateCurrentTime = () => setCurrentTime(Date.now());
+    updateCurrentTime();
+    const intervalId = window.setInterval(updateCurrentTime, 60_000);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
   // ------------------------------------------------------------
   // REQUEST BROWSER NOTIFICATION PERMISSION
   // ------------------------------------------------------------
@@ -63,8 +72,8 @@ export default function NotificationBell() {
   // FORMAT NOTIFICATION TIME
   // ------------------------------------------------------------
 
-  const formatTime = (dateValue) => {
-    if (!dateValue) {
+  const formatTime = (dateValue, now) => {
+    if (!dateValue || now === null) {
       return "";
     }
 
@@ -74,8 +83,7 @@ export default function NotificationBell() {
       return "";
     }
 
-    const difference =
-      Date.now() - date.getTime();
+    const difference = now - date.getTime();
 
     const seconds = Math.floor(
       difference / 1000
@@ -477,7 +485,8 @@ export default function NotificationBell() {
                             "
                           >
                             {formatTime(
-                              notification.createdAt
+                              notification.createdAt,
+                              currentTime
                             )}
                           </span>
                         </div>

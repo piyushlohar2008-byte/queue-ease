@@ -7,6 +7,7 @@ import { verifyEmailTransport } from "./config/email.js";
 import { enforceScheduledStaffAvailability } from "./services/staff-presence.service.js";
 
 const PORT = process.env.PORT || 5000;
+const HOST = process.env.HOST || (process.env.NODE_ENV === "production" ? "::" : "127.0.0.1");
 
 const startServer = async () => {
   try {
@@ -27,8 +28,8 @@ const startServer = async () => {
     setInterval(() => void cleanupRateLimits(), 60 * 60 * 1000).unref?.();
     setInterval(() => void cleanupRealtimeMessages(), 60 * 1000).unref?.();
 
-    app.listen(PORT, () => {
-      console.log(`QueueEase API running at http://localhost:${PORT}`);
+    app.listen(PORT, HOST, () => {
+      console.log(`QueueEase API running at http://${HOST}:${PORT}`);
     });
   } catch (error) {
     console.error("Failed to start backend:", error.message);

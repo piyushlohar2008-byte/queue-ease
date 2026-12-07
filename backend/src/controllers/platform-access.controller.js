@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import prisma from "../config/prisma.js";
+import { sessionCookieOptions } from "../config/session-cookie.js";
 
 const COOKIE_NAME = "dqms_session";
 const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
@@ -11,13 +12,7 @@ const createSession = async (user, res) => {
   await prisma.session.create({
     data: { userId: user.id, tokenHash: hash(token), expiresAt: new Date(Date.now() + SESSION_DURATION_MS) },
   });
-  res.cookie(COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_DURATION_MS,
-  });
+  res.cookie(COOKIE_NAME, token, sessionCookieOptions(SESSION_DURATION_MS));
 };
 
 const issueTicket = async (credential) => {
