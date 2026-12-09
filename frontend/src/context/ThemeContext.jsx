@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import ThemeContext from "./theme-context";
 
 const THEME_KEY = "queueease-theme";
@@ -22,6 +23,13 @@ export function ThemeProvider({ children }) {
       window.localStorage.setItem(THEME_KEY, theme);
     } catch {
       // Keep the current page theme even if browser storage is unavailable.
+    }
+
+    if (Capacitor.getPlatform() === "android") {
+      const style = theme === "dark" ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
+      SystemBars.setStyle({ style }).catch(() => {
+        // Native system bars may be unavailable during web-only development.
+      });
     }
   }, [theme]);
 

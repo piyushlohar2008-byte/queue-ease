@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { requestPasswordReset } from "../services/auth";
 import ThemeToggle from "../components/ThemeToggle";
+import QueueEaseMark from "../components/QueueEaseMark";
 
 export default function CaptchaPage() {
   const location = useLocation();
@@ -42,7 +43,7 @@ export default function CaptchaPage() {
       <ThemeToggle compact className="fixed right-4 top-4 z-50" />
       <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-200/60 sm:p-9">
         <Link to="/login" className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-blue-700"><span aria-hidden="true">←</span> Back to login</Link>
-        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-2xl font-bold text-white">Q</div>
+        <QueueEaseMark className="mb-5 h-12 w-12 rounded-2xl text-xl" />
         <p className="text-xs font-bold uppercase tracking-[.18em] text-blue-700">Account recovery</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">Forgot your password?</h1>
         {sent ? (

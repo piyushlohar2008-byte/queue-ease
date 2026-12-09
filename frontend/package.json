@@ -9,9 +9,11 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "build:android": "vite build --mode android",
+    "build:android:local": "vite build --mode android-local",
     "build:ios": "vite build --mode ios",
     "cap:sync": "npm run build && cap sync",
     "cap:sync:android": "npm run build:android && cap sync android",
+    "cap:sync:android:local": "npm run build:android:local && node scripts/sync-android-local.js",
     "cap:sync:ios": "npm run build:ios && cap sync ios",
     "cap:open:android": "cap open android",
     "cap:open:ios": "cap open ios"

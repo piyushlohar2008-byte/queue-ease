@@ -4,6 +4,13 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig(({ mode }) => {
+  if (mode === 'android-local') {
+    const { VITE_API_BASE_URL: apiBaseUrl } = loadEnv(mode, '.', '')
+    if (apiBaseUrl !== 'http://localhost:5000/api') {
+      throw new Error('The Android emulator build must use the local API at http://localhost:5000/api.')
+    }
+  }
+
   if (mode === 'android' || mode === 'ios') {
     const { VITE_API_BASE_URL: apiBaseUrl } = loadEnv(mode, '.', '')
     let apiUrl

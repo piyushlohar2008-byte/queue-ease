@@ -24,6 +24,7 @@ import { useTheme } from "../context/useTheme";
 
 const navItems = [
   ["/platform-admin/home", "Home"],
+  ["/platform-admin/organizations", "Organizations"],
   ["/platform-admin/assign-admin", "Assign Admin"],
   ["/platform-admin/assigned-admins", "Assigned Admins"],
 ];
@@ -34,6 +35,9 @@ function PlatformAdminPage({ user, onLogout }) {
   const { theme } = useTheme();
   const darkTheme = theme === "dark";
   const path = location.pathname;
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [path]);
   const [metrics, setMetrics] = useState(null);
   const [metricsUpdatedAt, setMetricsUpdatedAt] = useState(null);
   const [admins, setAdmins] = useState([]);
@@ -50,8 +54,10 @@ function PlatformAdminPage({ user, onLogout }) {
   const [organizationId, setOrganizationId] = useState(location.state?.organizationId || "");
   const [form, setForm] = useState({ name: "", email: "", temporaryPassword: "", systemPassword: "" });
   const [confirming, setConfirming] = useState(false);
+  const [confirmingAccountDeletion, setConfirmingAccountDeletion] = useState(false);
   const [systemPasswordVisible, setSystemPasswordVisible] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -66,13 +72,18 @@ function PlatformAdminPage({ user, onLogout }) {
     const load = async () => {
       try {
         if (path.endsWith("/home")) {
-          const [result, organizations, mainOrganizations, adminResult] = await Promise.all([getPlatformOverview(), getPlatformOrganizations(), getPlatformMainOrganizations(), getAssignedAdmins()]);
+          const [result, adminResult] = await Promise.all([getPlatformOverview(), getAssignedAdmins()]);
           if (active) {
             setMetrics(result.metrics);
+            setAdmins(adminResult.admins ?? []);
+            setMetricsUpdatedAt(new Date());
+          }
+        } else if (path.endsWith("/organizations")) {
+          const [organizations, mainOrganizations, adminResult] = await Promise.all([getPlatformOrganizations(), getPlatformMainOrganizations(), getAssignedAdmins()]);
+          if (active) {
             setPlatformOrganizations(organizations);
             setPlatformCategories(mainOrganizations);
             setAdmins(adminResult.admins ?? []);
-            setMetricsUpdatedAt(new Date());
           }
         } else if (path.endsWith("/assign-admin") || path.endsWith("/assigned-admins")) {
           const [categoryResult, adminResult, organizationResult, historyResult] = await Promise.all([getMainOrganizations(), getAssignedAdmins(), getPlatformOrganizations(), getAdminAssignmentHistory()]);
@@ -244,19 +255,25 @@ function PlatformAdminPage({ user, onLogout }) {
   };
 
   const pageTitle = path.endsWith("/home") ? "Platform overview"
+    : path.endsWith("/organizations") ? "Organizations"
     : path.endsWith("/assign-admin") ? "Assign an administrator"
       : path.endsWith("/assigned-admins") ? "Assigned administrators"
         : "My profile";
+  const pageSubtitle = path.endsWith("/home") ? "Manage organization administrator access across the platform."
+    : path.endsWith("/organizations") ? "Create organization categories and manage their sub-organizations."
+      : path.endsWith("/assign-admin") ? "Assign or replace the administrator for an active sub-organization."
+        : path.endsWith("/assigned-admins") ? "Review current administrator access and assignment history."
+          : "Review your Platform Admin account details and activity.";
 
   return (
-    <main id="main-content" className="min-h-screen bg-canvas px-4 py-8 text-ink sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        <header className="relative isolate mb-7 overflow-hidden rounded-[1.6rem] bg-gradient-to-r from-[#111b4b] via-[#172d77] to-[#2858f2] px-6 py-7 text-white shadow-xl shadow-blue-950/10 sm:px-8 sm:py-8">
+    <main id="main-content" className={`qe-platform-admin-page min-h-[calc(100dvh-4rem)] bg-canvas px-3 py-5 text-ink sm:px-6 sm:py-8 lg:px-8 ${path.endsWith("/home") ? "qe-platform-admin-overview" : ""}`}>
+      <div className="w-full max-w-none">
+        <header className="relative isolate mb-5 overflow-hidden rounded-[1.4rem] bg-gradient-to-r from-[#111b4b] via-[#172d77] to-[#2858f2] px-4 py-5 text-white shadow-xl shadow-blue-950/10 sm:mb-7 sm:rounded-[1.6rem] sm:px-8 sm:py-8">
           <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-24 -z-10 size-72 rounded-full bg-violet-400/25 blur-3xl" />
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-100">QueueEase · Platform admin</p>
-            <h1 className="mt-2 text-3xl font-black tracking-tight text-white sm:text-4xl">{pageTitle}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">Manage organization administrator access across the platform.</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-100 sm:tracking-[0.2em]">QueueEase · Platform admin</p>
+            <h1 className="mt-2 break-words text-2xl font-black leading-tight tracking-tight text-white sm:text-4xl">{pageTitle}</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-5 text-blue-100 sm:leading-6">{pageSubtitle}</p>
           </div>
         </header>
 
@@ -271,44 +288,47 @@ function PlatformAdminPage({ user, onLogout }) {
         {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-500">Loading platform data…</div> : (
           <>
             {path.endsWith("/home") && (
-              <section>
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <section className="qe-platform-admin-overview-content">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                   {[["Sub-organizations", metrics?.organizations, "from-blue-500 to-indigo-500"], ["Services", metrics?.services, "from-violet-500 to-purple-500"], ["Active staff", metrics?.staff, "from-cyan-500 to-blue-500"], ["Visitors", metrics?.visitors, "from-fuchsia-500 to-violet-500"]].map(([label, value, accent]) => (
-                    <article key={label} className={`group relative overflow-hidden rounded-2xl border p-5 shadow-[0_18px_45px_rgba(8,17,42,.12)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_22px_55px_rgba(8,17,42,.2)] ${darkTheme ? "border-white/10 bg-gradient-to-br from-[#111d3d] to-[#172653] text-white" : "border-slate-200 bg-white text-slate-950"}`}>
+                    <article key={label} className={`group relative overflow-hidden rounded-2xl border p-3 shadow-[0_18px_45px_rgba(8,17,42,.12)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_22px_55px_rgba(8,17,42,.2)] sm:p-5 ${darkTheme ? "border-white/10 bg-gradient-to-br from-[#111d3d] to-[#172653] text-white" : "border-slate-200 bg-white text-slate-950"}`}>
                       <div aria-hidden="true" className={`absolute -right-8 -top-10 size-28 rounded-full bg-gradient-to-br ${accent} ${darkTheme ? "opacity-20" : "opacity-10"} blur-2xl transition group-hover:opacity-30`} />
-                      <p className={`relative text-sm font-medium ${darkTheme ? "text-blue-100/75" : "text-slate-600"}`}>{label}</p><p className="relative mt-3 text-3xl font-bold tracking-tight">{value ?? "—"}</p>
+                      <p className={`relative text-xs font-medium leading-4 sm:text-sm ${darkTheme ? "text-blue-100/75" : "text-slate-600"}`}>{label}</p><p className="relative mt-2 text-2xl font-bold tracking-tight sm:mt-3 sm:text-3xl">{value ?? "—"}</p>
                     </article>
                   ))}
                 </div>
                 <p className="mt-3 text-right text-xs text-slate-500" aria-live="polite">
                   {metricsUpdatedAt ? `Live · updated ${formatStoredTime(metricsUpdatedAt)}` : "Live · refreshing every 5 seconds"}
                 </p>
-                <section className={`mt-6 overflow-hidden rounded-2xl border p-6 shadow-[0_16px_42px_rgba(19,42,90,.07)] backdrop-blur-xl ${darkTheme ? "border-slate-700 bg-slate-900/85" : "border-slate-200/80 bg-white/95"}`}>
+                <section className={`mt-5 overflow-hidden rounded-2xl border p-4 shadow-[0_16px_42px_rgba(19,42,90,.07)] backdrop-blur-xl sm:mt-6 sm:p-6 ${darkTheme ? "border-slate-700 bg-slate-900/85" : "border-slate-200/80 bg-white/95"}`}>
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div><p className={`text-xs font-bold uppercase tracking-[.16em] ${darkTheme ? "text-blue-300" : "text-blue-700"}`}>Platform access</p><h2 className={`mt-1 text-lg font-bold ${darkTheme ? "text-white" : "text-slate-950"}`}>Administrator assignments</h2><p className={`mt-1 max-w-3xl text-sm leading-6 ${darkTheme ? "text-slate-300" : "text-slate-600"}`}>Assign one administrator to each active sub-organization, review current assignments, and replace access with password verification.</p></div>
                     <Link to="/platform-admin/assign-admin" className="inline-flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:from-blue-700 hover:to-indigo-700">Assign an admin <span aria-hidden="true" className="ml-2">→</span></Link>
                   </div>
                 </section>
-                <PlatformOrganizationManager
-                  categories={platformCategories}
-                  organizations={platformOrganizations}
-                  admins={admins}
-                  busy={busy}
-                  onCreateMain={handleCreateMainOrganization}
-                  onCreateSub={handleCreateSubOrganization}
-                  onUpdateSub={handleUpdateSubOrganization}
-                  onToggle={handleOrganizationStatus}
-                  onDelete={handleDeleteOrganization}
-                  onAssign={(organizationId) => navigate("/platform-admin/assign-admin", { state: { organizationId } })}
-                />
               </section>
             )}
 
+            {path.endsWith("/organizations") && (
+              <PlatformOrganizationManager
+                categories={platformCategories}
+                organizations={platformOrganizations}
+                admins={admins}
+                busy={busy}
+                onCreateMain={handleCreateMainOrganization}
+                onCreateSub={handleCreateSubOrganization}
+                onUpdateSub={handleUpdateSubOrganization}
+                onToggle={handleOrganizationStatus}
+                onDelete={handleDeleteOrganization}
+                onAssign={(organizationId) => navigate("/platform-admin/assign-admin", { state: { organizationId } })}
+              />
+            )}
+
             {path.endsWith("/assign-admin") && (
-              <section className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-                <h2 className="text-xl font-bold">Choose a sub-organization</h2>
+              <section className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-8">
+                <h2 className="text-lg font-bold sm:text-xl">Choose a sub-organization</h2>
                 <p className="mt-1 text-sm text-slate-500">Each active sub-organization has one active administrator.</p>
-                <form onSubmit={(event) => { event.preventDefault(); setConfirming(true); }} className="mt-6 space-y-5">
+                <form onSubmit={(event) => { event.preventDefault(); setConfirming(true); }} className="mt-5 space-y-4 sm:mt-6 sm:space-y-5">
                   <label className="block text-sm font-semibold">Category
                     <select value={categoryId} onChange={(event) => { setCategoryId(event.target.value); setOrganizationId(""); }} required className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal">
                       <option value="">Select a category</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -332,28 +352,42 @@ function PlatformAdminPage({ user, onLogout }) {
 
             {path.endsWith("/assigned-admins") && (
               <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                   <div><h2 className="text-lg font-bold">Current assignments</h2><p className="mt-1 text-sm text-slate-500">Showing {filteredAdmins.length} of {admins.length} active administrator{admins.length === 1 ? "" : "s"}</p></div>
                   <Link to="/platform-admin/assign-admin" className="w-fit rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">Assign Admin</Link>
                 </div>
-                <div className="grid gap-3 border-b border-slate-100 bg-slate-50/70 p-5 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_minmax(170px,.7fr)_minmax(190px,.8fr)_auto]">
+                <div className="grid gap-3 border-b border-slate-100 bg-slate-50/70 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-[minmax(220px,1fr)_minmax(170px,.7fr)_minmax(190px,.8fr)_auto]">
                   <label className="block text-xs font-semibold text-slate-600">Search admins<input aria-label="Search assigned admins" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, email, organization…" className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal text-slate-900" /></label>
                   <label className="block text-xs font-semibold text-slate-600">Category<select value={adminCategoryFilter} onChange={(event) => { setAdminCategoryFilter(event.target.value); setAdminOrganizationFilter(""); }} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal text-slate-900"><option value="">All categories</option>{adminCategoryOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
                   <label className="block text-xs font-semibold text-slate-600">Sub-organization<select value={adminOrganizationFilter} onChange={(event) => setAdminOrganizationFilter(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal text-slate-900"><option value="">All sub-organizations</option>{adminOrganizationOptions.map((organization) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}</select></label>
                   {(search || adminCategoryFilter || adminOrganizationFilter) && <button type="button" onClick={() => { setSearch(""); setAdminCategoryFilter(""); setAdminOrganizationFilter(""); }} className="self-end rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100">Clear filters</button>}
                 </div>
-                {filteredAdmins.length ? <div className="overflow-x-auto"><table className="w-full min-w-[780px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Administrator</th><th className="px-5 py-3">Category</th><th className="px-5 py-3">Sub-organization</th><th className="px-5 py-3">Assigned</th><th className="px-5 py-3">Assigned by</th><th className="px-5 py-3">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredAdmins.map((admin) => <tr key={admin.id}><td className="px-5 py-4"><div className="font-semibold">{admin.name}</div><div className="text-xs text-slate-500">{admin.email}</div></td><td className="px-5 py-4">{admin.organization?.mainOrganization?.name || "—"}</td><td className="px-5 py-4">{admin.organization?.name || "—"}</td><td className="px-5 py-4">{formatStoredDateTime(admin.createdAt)}</td><td className="px-5 py-4"><div className="font-medium">{admin.assignedBy?.name || "Platform administrator"}</div><div className="text-xs text-slate-500">{admin.assignedBy?.email || ""}</div></td><td className="px-5 py-4"><Link state={{ organizationId: admin.organization?.id }} to="/platform-admin/assign-admin" className="font-semibold text-blue-700 hover:underline">Change Admin</Link></td></tr>)}</tbody></table></div> : <p className="p-10 text-center text-sm text-slate-500">No active admin assignments match this search.</p>}
+                {filteredAdmins.length ? <>
+                  <div className="divide-y divide-slate-100 min-[900px]:hidden">
+                    {filteredAdmins.map((admin) => <article key={admin.id} className="space-y-3 p-4">
+                      <div className="min-w-0"><h3 className="break-words font-semibold">{admin.name}</h3><p className="break-all text-sm text-slate-500">{admin.email}</p></div>
+                      <dl className="grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
+                        <div className="min-w-0"><dt className="text-xs text-slate-500">Category</dt><dd className="break-words font-medium">{admin.organization?.mainOrganization?.name || "—"}</dd></div>
+                        <div className="min-w-0"><dt className="text-xs text-slate-500">Sub-organization</dt><dd className="break-words font-medium">{admin.organization?.name || "—"}</dd></div>
+                        <div className="min-w-0"><dt className="text-xs text-slate-500">Assigned</dt><dd className="break-words font-medium">{formatStoredDateTime(admin.createdAt)}</dd></div>
+                        <div className="col-span-2 min-w-0"><dt className="text-xs text-slate-500">Assigned by</dt><dd className="break-words font-medium">{admin.assignedBy?.name || "Platform administrator"}</dd>{admin.assignedBy?.email && <dd className="break-all text-xs text-slate-500">{admin.assignedBy.email}</dd>}</div>
+                      </dl>
+                      <Link state={{ organizationId: admin.organization?.id }} to="/platform-admin/assign-admin" className="inline-flex min-h-11 items-center font-semibold text-blue-700 hover:underline">Change admin</Link>
+                    </article>)}
+                  </div>
+                  <div className="hidden overflow-x-auto min-[900px]:block"><table className="w-full min-w-[780px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Administrator</th><th className="px-5 py-3">Category</th><th className="px-5 py-3">Sub-organization</th><th className="px-5 py-3">Assigned</th><th className="px-5 py-3">Assigned by</th><th className="px-5 py-3">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredAdmins.map((admin) => <tr key={admin.id}><td className="px-5 py-4"><div className="font-semibold">{admin.name}</div><div className="text-xs text-slate-500">{admin.email}</div></td><td className="px-5 py-4">{admin.organization?.mainOrganization?.name || "—"}</td><td className="px-5 py-4">{admin.organization?.name || "—"}</td><td className="px-5 py-4">{formatStoredDateTime(admin.createdAt)}</td><td className="px-5 py-4"><div className="font-medium">{admin.assignedBy?.name || "Platform administrator"}</div><div className="text-xs text-slate-500">{admin.assignedBy?.email || ""}</div></td><td className="px-5 py-4"><Link state={{ organizationId: admin.organization?.id }} to="/platform-admin/assign-admin" className="font-semibold text-blue-700 hover:underline">Change Admin</Link></td></tr>)}</tbody></table></div>
+                </> : <p className="p-10 text-center text-sm text-slate-500">No active admin assignments match this search.</p>}
               </section>
             )}
 
             {path.endsWith("/assigned-admins") && <AssignmentHistoryPanel history={assignmentHistory} />}
 
             {path.endsWith("/profile") && (
-              <section className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+              <section className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-8">
                 <Link to="/platform-admin/home" className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"><span aria-hidden="true">←</span> Go back</Link>
                 <div className="flex items-center gap-4"><div className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-100 text-xl font-bold text-blue-700">{(profile?.name || user?.name || "A").slice(0, 1).toUpperCase()}</div><div><h2 className="text-xl font-bold">{profile?.name || user?.name}</h2><p className="text-sm text-slate-500">{profile?.email || user?.email}</p></div></div>
                 <dl className="mt-6 divide-y divide-slate-100 rounded-xl border border-slate-100 px-4"><div className="flex justify-between gap-3 py-4 text-sm"><dt className="text-slate-500">Role</dt><dd className="font-semibold">Platform Administrator</dd></div><div className="flex justify-between gap-3 py-4 text-sm"><dt className="text-slate-500">Admin assignments made</dt><dd className="font-semibold">{profile?.assignmentCount ?? 0}</dd></div><div className="flex justify-between gap-3 py-4 text-sm"><dt className="text-slate-500">Account created</dt><dd className="font-semibold">{formatStoredDate(profile?.createdAt)}</dd></div></dl>
-                <div className="mt-6 flex flex-wrap gap-3"><Link to="/platform-admin/assigned-admins" className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold">View assignment directory</Link><button type="button" onClick={async () => { const result = await deleteCurrentAccount(); if (result.success) { onLogout(); navigate("/login", { replace: true }); } else setError(result.message); }} className="rounded-xl border border-rose-200 px-4 py-3 text-sm font-semibold text-rose-700">Delete account</button></div>
+                <div className="mt-6 flex flex-wrap gap-3"><Link to="/platform-admin/assigned-admins" className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold">View assignment directory</Link><button type="button" onClick={() => setConfirmingAccountDeletion(true)} className="rounded-xl border border-rose-200 px-4 py-3 text-sm font-semibold text-rose-700">Delete account</button></div>
               </section>
             )}
           </>
@@ -362,13 +396,38 @@ function PlatformAdminPage({ user, onLogout }) {
 
       {confirming && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
-          <form onSubmit={submitAssignment} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="assignment-dialog-title">
+          <form onSubmit={submitAssignment} className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl sm:p-6" role="dialog" aria-modal="true" aria-labelledby="assignment-dialog-title">
             <h2 id="assignment-dialog-title" className="text-xl font-bold">Confirm administrator assignment</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">Assign {form.name || "this administrator"} to {subOrganizations.find((item) => item.id === organizationId)?.name || "the selected sub-organization"}? Your password is required to authorize this change.</p>
             <label className="mt-5 block text-sm font-semibold">Verified Platform Admin email<input readOnly value={user?.email || ""} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-normal text-slate-600" /></label>
             <label className="mt-4 block text-sm font-semibold">System master password<div className="mt-2 flex overflow-hidden rounded-xl border border-slate-200 focus-within:border-blue-500"><input type={systemPasswordVisible ? "text" : "password"} value={form.systemPassword} onChange={(event) => setForm({ ...form, systemPassword: event.target.value })} required autoFocus autoComplete="current-password" className="min-w-0 flex-1 px-4 py-3 font-normal outline-none" /><button type="button" onClick={() => setSystemPasswordVisible((visible) => !visible)} aria-label={systemPasswordVisible ? "Hide system password" : "Show system password"} className="px-4 text-sm font-semibold text-blue-700">{systemPasswordVisible ? "Hide" : "Show"}</button></div></label>
             <div className="mt-6 flex justify-end gap-3"><button type="button" disabled={busy} onClick={() => setConfirming(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold">Cancel</button><button type="submit" disabled={busy} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Assigning…" : "Confirm assignment"}</button></div>
           </form>
+        </div>
+      )}
+
+      {confirmingAccountDeletion && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-4" role="presentation">
+          <section className="w-full max-w-md rounded-2xl border border-rose-100 bg-white p-5 shadow-2xl sm:p-6" role="alertdialog" aria-modal="true" aria-labelledby="delete-platform-account-title" aria-describedby="delete-platform-account-description">
+            <h2 id="delete-platform-account-title" className="text-xl font-bold text-slate-950">Delete this Platform Admin account?</h2>
+            <p id="delete-platform-account-description" className="mt-3 text-sm leading-6 text-slate-600">This permanently deletes your account and signs you out. This action cannot be undone.</p>
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <button type="button" disabled={deletingAccount} onClick={() => setConfirmingAccountDeletion(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-60">Cancel</button>
+              <button type="button" disabled={deletingAccount} onClick={async () => {
+                setDeletingAccount(true);
+                setError("");
+                const result = await deleteCurrentAccount();
+                if (result.success) {
+                  onLogout();
+                  navigate("/login", { replace: true });
+                } else {
+                  setError(result.message || "Unable to delete the account.");
+                  setConfirmingAccountDeletion(false);
+                }
+                setDeletingAccount(false);
+              }} className="rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{deletingAccount ? "Deleting…" : "Delete account"}</button>
+            </div>
+          </section>
         </div>
       )}
     </main>
@@ -428,19 +487,19 @@ function PlatformOrganizationManager({ categories, organizations, admins, busy, 
     : [];
 
   return (
-    <section className="mt-6 space-y-5">
+    <section className="mt-5 space-y-4 sm:mt-6 sm:space-y-5">
       <div>
         <h2 className="text-xl font-bold">Organization directory</h2>
         <p className="mt-1 text-sm text-slate-500">Create organization categories and sub-organizations. New sub-organizations stay pending until an administrator is assigned.</p>
       </div>
-      <div className="grid gap-5 lg:grid-cols-2">
-        <form onSubmit={async (event) => { event.preventDefault(); if (await onCreateMain(categoryForm)) setCategoryForm({ name: "", description: "" }); }} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+      <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
+        <form onSubmit={async (event) => { event.preventDefault(); if (await onCreateMain(categoryForm)) setCategoryForm({ name: "", description: "" }); }} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
           <h3 className="font-bold">Add organization category</h3>
           <label className="block text-sm font-semibold">Name<input required maxLength={100} value={categoryForm.name} onChange={(event) => setCategoryForm({ ...categoryForm, name: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label>
           <label className="block text-sm font-semibold">Description<input value={categoryForm.description} onChange={(event) => setCategoryForm({ ...categoryForm, description: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label>
           <button disabled={busy} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Add category</button>
         </form>
-        <form onSubmit={async (event) => { event.preventDefault(); if (await onCreateSub(organizationForm)) setOrganizationForm({ mainOrganizationId: "", name: "", sector: "", location: "", description: "" }); }} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+        <form onSubmit={async (event) => { event.preventDefault(); if (await onCreateSub(organizationForm)) setOrganizationForm({ mainOrganizationId: "", name: "", sector: "", location: "", description: "" }); }} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
           <h3 className="font-bold">Add sub-organization</h3>
           <label className="block text-sm font-semibold">Category<select required value={organizationForm.mainOrganizationId} onChange={(event) => setOrganizationForm({ ...organizationForm, mainOrganizationId: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal"><option value="">Select category</option>{categories.filter((item) => item.status === "ACTIVE").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
           <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">Organization name<input required maxLength={120} value={organizationForm.name} onChange={(event) => setOrganizationForm({ ...organizationForm, name: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label><label className="block text-sm font-semibold">Sector<input required value={organizationForm.sector} onChange={(event) => setOrganizationForm({ ...organizationForm, sector: event.target.value })} placeholder="Education, health…" className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label></div>
@@ -450,13 +509,13 @@ function PlatformOrganizationManager({ categories, organizations, admins, busy, 
         </form>
       </div>
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="grid gap-3 border-b border-slate-100 p-5 sm:grid-cols-[minmax(220px,1fr)_180px_auto] sm:items-end">
+        <div className="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-[minmax(220px,1fr)_180px_auto] sm:items-end sm:p-5">
           <label className="block text-xs font-semibold text-slate-600">Search directory<input aria-label="Search organization categories and sub-organizations" value={directorySearch} onChange={(event) => setDirectorySearch(event.target.value)} placeholder="Category, organization, sector…" className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-900" /></label>
           <label className="block text-xs font-semibold text-slate-600">Status<select value={directoryStatus} onChange={(event) => setDirectoryStatus(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal text-slate-900"><option value="ALL">All statuses</option><option value="ACTIVE">Active</option><option value="PENDING">Pending</option><option value="INACTIVE">Inactive</option></select></label>
           <p className="text-xs text-slate-500 sm:pb-2">{directoryGroups.length} categories · {visibleSubOrganizationCount} sub-organizations</p>
         </div>
         <div className="divide-y divide-slate-100">
-          {directoryGroups.map(({ category, organizations: visibleOrganizations }) => <article key={category.id} className="p-5">
+          {directoryGroups.map(({ category, organizations: visibleOrganizations }) => <article key={category.id} className="p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold">{category.name}</p><p className="text-xs text-slate-500">Category · {category.status} · {category.subOrganizationCount} sub-organizations</p></div><div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => void onToggle(category, "category")} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold">{category.status === "ACTIVE" ? "Deactivate category" : "Reactivate category"}</button><button type="button" disabled={busy} onClick={() => beginDelete(category, "category")} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50">Delete category</button></div></div>
             <div className="mt-3 space-y-2 pl-3">{visibleOrganizations.map((organization) => (
               (() => {
@@ -508,8 +567,20 @@ function PlatformOrganizationManager({ categories, organizations, admins, busy, 
 function AssignmentHistoryPanel({ history }) {
   return (
     <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 p-5"><h2 className="text-lg font-bold">Administrator assignment history</h2><p className="mt-1 text-sm text-slate-500">Historical assignments remain visible after an administrator is replaced.</p></div>
-      {history.length ? <div className="overflow-x-auto"><table className="w-full min-w-[800px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Action</th><th className="px-5 py-3">Administrator</th><th className="px-5 py-3">Sub-organization</th><th className="px-5 py-3">Assigned by</th><th className="px-5 py-3">Date</th></tr></thead><tbody className="divide-y divide-slate-100">{history.map((item) => <tr key={item.id}><td className="px-5 py-4">{item.action === "REPLACED" ? "Replaced" : "Assigned"}</td><td className="px-5 py-4"><div className="font-semibold">{item.adminName}</div><div className="text-xs text-slate-500">{item.adminEmail}</div></td><td className="px-5 py-4"><div>{item.organization?.name || "Organization removed"}</div><div className="text-xs text-slate-500">{item.organization?.mainOrganization?.name || "—"}</div></td><td className="px-5 py-4"><div>{item.assignedBy?.name || "Platform administrator"}</div><div className="text-xs text-slate-500">{item.assignedBy?.email || ""}</div></td><td className="px-5 py-4 text-xs text-slate-500">{formatStoredDateTime(item.createdAt)}</td></tr>)}</tbody></table></div> : <p className="p-8 text-center text-sm text-slate-500">No assignment history has been recorded yet.</p>}
+      <div className="border-b border-slate-100 p-4 sm:p-5"><h2 className="text-lg font-bold">Administrator assignment history</h2><p className="mt-1 text-sm text-slate-500">Historical assignments remain visible after an administrator is replaced.</p></div>
+      {history.length ? <>
+        <div className="divide-y divide-slate-100 min-[900px]:hidden">
+          {history.map((item) => <article key={item.id} className="space-y-3 p-4">
+            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="break-words font-semibold">{item.adminName}</h3><p className="break-all text-sm text-slate-500">{item.adminEmail}</p></div><span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800">{item.action === "REPLACED" ? "Replaced" : "Assigned"}</span></div>
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
+              <div className="min-w-0"><dt className="text-xs text-slate-500">Sub-organization</dt><dd className="break-words font-medium">{item.organization?.name || "Organization removed"}</dd><dd className="break-words text-xs text-slate-500">{item.organization?.mainOrganization?.name || "—"}</dd></div>
+              <div className="col-span-2 min-w-0"><dt className="text-xs text-slate-500">Assigned by</dt><dd className="break-words font-medium">{item.assignedBy?.name || "Platform administrator"}</dd>{item.assignedBy?.email && <dd className="break-all text-xs text-slate-500">{item.assignedBy.email}</dd>}</div>
+              <div className="min-w-0"><dt className="text-xs text-slate-500">Date</dt><dd className="break-words text-sm">{formatStoredDateTime(item.createdAt)}</dd></div>
+            </dl>
+          </article>)}
+        </div>
+        <div className="hidden overflow-x-auto min-[900px]:block"><table className="w-full min-w-[800px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Action</th><th className="px-5 py-3">Administrator</th><th className="px-5 py-3">Sub-organization</th><th className="px-5 py-3">Assigned by</th><th className="px-5 py-3">Date</th></tr></thead><tbody className="divide-y divide-slate-100">{history.map((item) => <tr key={item.id}><td className="px-5 py-4">{item.action === "REPLACED" ? "Replaced" : "Assigned"}</td><td className="px-5 py-4"><div className="font-semibold">{item.adminName}</div><div className="text-xs text-slate-500">{item.adminEmail}</div></td><td className="px-5 py-4"><div>{item.organization?.name || "Organization removed"}</div><div className="text-xs text-slate-500">{item.organization?.mainOrganization?.name || "—"}</div></td><td className="px-5 py-4"><div>{item.assignedBy?.name || "Platform administrator"}</div><div className="text-xs text-slate-500">{item.assignedBy?.email || ""}</div></td><td className="px-5 py-4 text-xs text-slate-500">{formatStoredDateTime(item.createdAt)}</td></tr>)}</tbody></table></div>
+      </> : <p className="p-8 text-center text-sm text-slate-500">No assignment history has been recorded yet.</p>}
     </section>
   );
 }

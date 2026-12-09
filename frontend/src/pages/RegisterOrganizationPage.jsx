@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { submitOrganizationInquiry } from "../services/api";
 import { getCaptchaChallenge } from "../services/auth";
+import QueueEaseMark from "../components/QueueEaseMark";
 
 const sectors = [
   "Colleges",
@@ -92,27 +93,25 @@ function RegisterOrganizationPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
-      <header className="border-b border-slate-200 bg-white">
+      <header className="qe-inquiry-header border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
-          <Link to="/" className="flex items-center gap-2">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-xl font-bold text-white">
-              Q
-            </span>
+          <div className="flex items-center gap-2" aria-label="QueueEase">
+            <QueueEaseMark />
             <span className="text-xl font-bold tracking-tight text-slate-900">
               Queue<span className="text-blue-600">Ease</span>
             </span>
-          </Link>
+          </div>
 
           <Link
-            to="/"
+            to="/login"
             className="text-sm font-medium text-slate-600 transition hover:text-blue-600"
           >
-            Back to Home
+            Back to login
           </Link>
         </div>
       </header>
 
-      <main id="main-content" className="mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
+      <main id="main-content" className="qe-inquiry-main mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
         <div className="mb-8 text-center">
           <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">
             Organization Onboarding
@@ -172,10 +171,10 @@ function RegisterOrganizationPage() {
               </button>
 
               <Link
-                to="/"
+                to="/login"
                 className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
               >
-                Back to Home
+                Back to login
               </Link>
             </div>
           </section>

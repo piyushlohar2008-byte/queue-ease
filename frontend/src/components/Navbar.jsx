@@ -13,6 +13,7 @@ import {
 } from "../services/auth";
 import NotificationBell from "./NotificationBell";
 import ThemeToggle from "./ThemeToggle";
+import QueueEaseMark from "./QueueEaseMark";
 import { useTheme } from "../context/useTheme";
 
 
@@ -21,17 +22,6 @@ import { useTheme } from "../context/useTheme";
 // ============================================================
 
 const navLinks = [
-  {
-    label: "Home",
-    to: "/",
-    roles: [
-      "staff",
-      "admin",
-      "platform_admin",
-      "organization",
-    ],
-  },
-
   {
     label: "Tokens",
     to: "/my-tokens",
@@ -133,6 +123,7 @@ const roleNavigation = {
 
   platform_admin: [
     { label: "Home", to: "/platform-admin/home", icon: "home" },
+    { label: "Organizations", mobileLabel: "Orgs", to: "/platform-admin/organizations", icon: "list" },
     { label: "Assign Admin", to: "/platform-admin/assign-admin", icon: "users" },
     { label: "Assigned Admins", to: "/platform-admin/assigned-admins", icon: "list" },
   ],
@@ -143,12 +134,6 @@ const roleNavigation = {
   // ----------------------------------------------------------
 
   organization: [
-    {
-      label: "Home",
-      to: "/",
-      icon: "home",
-    },
-
     {
       label: "Logout",
       action: "logout",
@@ -169,6 +154,7 @@ const desktopRoleNavigation = {
   ],
   platform_admin: [
     { label: "Overview", to: "/platform-admin/home", icon: "dashboard" },
+    { label: "Organizations", to: "/platform-admin/organizations", icon: "list" },
     { label: "Assign admin", to: "/platform-admin/assign-admin", icon: "users" },
     { label: "Admin directory", to: "/platform-admin/assigned-admins", icon: "list" },
   ],
@@ -180,12 +166,6 @@ const desktopRoleNavigation = {
 // ============================================================
 
 const publicNavigation = [
-  {
-    label: "Home",
-    to: "/",
-    icon: "home",
-  },
-
   {
     label: "Register",
     to: "/register-organization",
@@ -501,10 +481,7 @@ export default function Navbar() {
   const visibleNavLinks =
     navLinks.filter((link) => {
       if (!user) {
-        return (
-          link.publicOnly ||
-          link.to === "/"
-        );
+        return link.publicOnly;
       }
 
       if (link.publicOnly) {
@@ -704,19 +681,13 @@ export default function Navbar() {
               LOGO
           =================================================== */}
 
-          <Link
-            to="/"
-            onClick={closeMenu}
-            className="flex shrink-0 items-center gap-2"
-          >
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 via-blue-600 to-indigo-700 text-lg font-black text-white shadow-md shadow-blue-900/20">
-              Q
-            </span>
+          <div className="flex shrink-0 items-center gap-2" aria-label="QueueEase">
+            <QueueEaseMark />
 
             <span className={`text-xl font-extrabold tracking-tight ${themedDark ? "text-white" : "text-slate-950"}`}>
               QueueEase
             </span>
-          </Link>
+          </div>
 
 
           {/* ==================================================

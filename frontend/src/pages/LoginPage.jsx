@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { getCaptchaChallenge, loginUser, registerUser } from "../services/auth";
 import ThemeToggle from "../components/ThemeToggle";
+import QueueEaseMark from "../components/QueueEaseMark";
 
 function getHomePath(role) {
   const normalizedRole = String(role || "").toLowerCase();
@@ -240,19 +241,19 @@ function LoginPage({ onAuthSuccess }) {
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="qe-login-page min-h-screen bg-canvas text-ink" data-mode={isRegister ? "register" : "login"}>
 
 
-      <main id="main-content" className="relative flex min-h-screen items-center justify-center px-3 py-8 sm:px-6 sm:py-10">
+      <main id="main-content" className="qe-login-main relative flex min-h-screen items-center justify-center px-3 py-8 sm:px-6 sm:py-10">
         <ThemeToggle compact className="fixed right-4 top-4 z-50 border-white/70 bg-white/80 shadow-lg backdrop-blur-xl" />
-        <div className="grid w-full max-w-6xl overflow-hidden rounded-[1.8rem] border border-white/80 bg-white shadow-[0_30px_100px_-35px_rgba(22,42,91,.32)] lg:grid-cols-[.88fr_1.12fr]">
-          <section className="relative isolate flex min-h-[260px] flex-col justify-between overflow-hidden bg-gradient-to-br from-[#244ff5] via-[#1737c9] to-[#101c70] px-6 py-7 text-white sm:min-h-[340px] sm:px-10 sm:py-9 lg:min-h-[780px] lg:px-12 lg:py-11">
+        <div className="qe-login-card grid w-full max-w-6xl overflow-hidden rounded-[1.8rem] border border-white/80 bg-white shadow-[0_30px_100px_-35px_rgba(22,42,91,.32)] lg:grid-cols-[.88fr_1.12fr]">
+          <section className="qe-login-promo relative isolate hidden min-h-[260px] flex-col justify-between overflow-hidden bg-gradient-to-br from-[#244ff5] via-[#1737c9] to-[#101c70] px-6 py-7 text-white sm:min-h-[340px] sm:px-10 sm:py-9 lg:flex lg:min-h-[780px] lg:px-12 lg:py-11">
             <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-20 -z-10 size-80 rounded-full bg-cyan-300/20 blur-3xl" />
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-24 -z-10 size-96 rounded-full bg-violet-400/25 blur-3xl" />
             <div>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-lg font-black text-blue-700 shadow-lg shadow-blue-950/20">Q</span>
+                  <QueueEaseMark className="h-11 w-11 rounded-2xl" />
                   <div><p className="font-bold tracking-tight">QueueEase</p><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-blue-100">Digital service platform</p></div>
                 </div>
                 <span className="hidden items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-[10px] font-semibold text-blue-50 sm:inline-flex"><span className="size-1.5 rounded-full bg-emerald-300" />SECURE WORKSPACE</span>
@@ -281,13 +282,13 @@ function LoginPage({ onAuthSuccess }) {
             </div>
           </section>
 
-          <section className="flex items-center justify-center px-5 py-8 sm:px-10 sm:py-12 lg:px-14">
-            <div className="w-full max-w-[440px]">
-            <div className="mb-8 flex items-center justify-between gap-3">
+          <section className="qe-login-form-panel flex items-center justify-center px-5 py-8 sm:px-10 sm:py-12 lg:px-14">
+            <div className="qe-login-content w-full max-w-[440px]">
+            <div className="qe-login-topline mb-8 flex items-center justify-between gap-3">
               <span className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700"><span className="size-1.5 rounded-full bg-emerald-500" />Secure sign-in</span>
               <span className="text-[10px] font-medium text-slate-400">QueueEase Workspace</span>
             </div>
-            <div className="mb-7 text-left">
+            <div className="qe-login-intro mb-7 text-left">
               <p className="text-[10px] font-bold uppercase tracking-[.2em] text-blue-600">Welcome to QueueEase</p>
               <h2 className="mt-2 text-3xl font-black tracking-tight text-ink sm:text-[2.1rem]">
                 {isRegister ? "Create an account" : "Welcome back"}
@@ -306,7 +307,8 @@ function LoginPage({ onAuthSuccess }) {
               </p>
             </div>
 
-            <fieldset className="mb-6">
+            <div className="qe-login-options">
+            <fieldset className="qe-login-roles mb-6">
               <legend className="mb-2 block text-sm font-semibold text-slate-700">
                 {isRegister ? "Create account as" : "Sign in as"}
               </legend>
@@ -344,7 +346,7 @@ function LoginPage({ onAuthSuccess }) {
               )}
             </fieldset>
 
-            <div className="mb-7 grid grid-cols-2 rounded-xl border border-slate-100 bg-slate-100 p-1">
+            <div className="qe-login-tabs mb-7 grid grid-cols-2 rounded-xl border border-slate-100 bg-slate-100 p-1">
               <button
                 type="button"
                 onClick={() => changeMode("login")}
@@ -369,11 +371,12 @@ function LoginPage({ onAuthSuccess }) {
                 Register
               </button>
             </div>
+            </div>
 
             {visibleMessage && (
               <div
                 role="alert"
-                className={`mb-5 rounded-xl border p-4 text-sm leading-6 ${visibleMessageType === "error"
+                className={`qe-login-message mb-5 rounded-xl border p-4 text-sm leading-6 ${visibleMessageType === "error"
                   ? "border-red-200 bg-red-50 text-red-800"
                   : visibleMessageType === "success"
                     ? "border-green-200 bg-green-50 text-green-800"
@@ -384,9 +387,9 @@ function LoginPage({ onAuthSuccess }) {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="qe-login-fields space-y-5">
               {isRegister && (
-                <div>
+                <div className="qe-login-field">
                   <label
                     htmlFor="fullName"
                     className="mb-2 block text-sm font-semibold text-slate-700"
@@ -409,7 +412,7 @@ function LoginPage({ onAuthSuccess }) {
                 </div>
               )}
 
-              <div>
+              <div className="qe-login-field">
                 <label
                   htmlFor="email"
                   className="mb-2 block text-sm font-semibold text-slate-700"
@@ -435,7 +438,7 @@ function LoginPage({ onAuthSuccess }) {
               </div>
 
               {isRegister && (
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div className="qe-login-captcha rounded-2xl border border-slate-200 bg-slate-50 p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold">Security check</p>
@@ -450,7 +453,7 @@ function LoginPage({ onAuthSuccess }) {
                 </div>
               )}
 
-              <div>
+              <div className="qe-login-field">
                 <label
                   htmlFor="password"
                   className="mb-2 block text-sm font-semibold text-slate-700"
@@ -499,7 +502,7 @@ function LoginPage({ onAuthSuccess }) {
               </div>
 
               {!isRegister && (
-                <div className="flex items-center justify-between gap-3 text-sm">
+                <div className="qe-login-remember flex items-center justify-between gap-3 text-sm">
                   <label className="flex items-center gap-2 text-slate-600">
                     <input
                       type="checkbox"
@@ -523,7 +526,7 @@ function LoginPage({ onAuthSuccess }) {
               <button
                 type="submit"
                 disabled={isSubmitting || (isRegister && (!captcha.challengeId || !captchaAnswer.trim() || captchaLoading))}
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3.5 font-bold text-white shadow-lg shadow-blue-900/15 transition hover:-translate-y-0.5 hover:shadow-blue-900/25 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                className="qe-login-submit inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3.5 font-bold text-white shadow-lg shadow-blue-900/15 transition hover:-translate-y-0.5 hover:shadow-blue-900/25 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting
                   ? "Please wait..."
@@ -533,7 +536,7 @@ function LoginPage({ onAuthSuccess }) {
               </button>
             </form>
 
-            <div className="mt-7 text-center text-sm text-slate-500">
+            <div className="qe-login-create-account mt-7 text-center text-sm text-slate-500">
               {isRegister
                 ? "Already have an account?"
                 : "New to QueueEase?"}{" "}
@@ -551,11 +554,11 @@ function LoginPage({ onAuthSuccess }) {
             </div>
 
             {!isRegister && (
-              <p className="mt-5 text-center text-xs text-slate-500">
+              <p className="qe-login-admin-link mt-5 text-center text-xs text-slate-500">
                 Platform administrators: <Link className="font-semibold text-blue-700 hover:underline" to="/platform-admin/access">Open the private admin gateway</Link>
               </p>
             )}
-            <div className="mt-8 border-t border-slate-100 pt-4 text-center text-[10px] text-slate-400">
+            <div className="qe-login-footer mt-8 border-t border-slate-100 pt-4 text-center text-[10px] text-slate-400">
               QueueEase · Secure access for visitors, staff, and administrators
             </div>
             </div>

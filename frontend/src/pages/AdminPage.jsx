@@ -8,6 +8,7 @@ import {
 import { getStaff, createStaff, getOrganizationServices } from "../services/api";
 import { getCurrentUser } from "../services/auth";
 import { formatStoredDateTime } from "../utils/dateTime";
+import QueueEaseMark from "../components/QueueEaseMark";
 
 function AdminPage({ tokens }) {
   const [searchTerm, setSearchTerm] = useState("");
@@ -187,24 +188,19 @@ function AdminPage({ tokens }) {
     <div className="min-h-screen bg-slate-50 text-slate-800">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
-          <Link to="/" className="flex items-center gap-2">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-xl font-bold text-white">
-              Q
-            </span>
+          <div className="flex items-center gap-2" aria-label="QueueEase">
+            <QueueEaseMark />
             <span className="text-xl font-bold tracking-tight text-slate-900">
               Queue<span className="text-blue-600">Ease</span>
             </span>
-          </Link>
+          </div>
 
           <nav className="flex items-center gap-3 text-sm font-medium sm:gap-6">
-            <Link to="/" className="text-slate-600 transition hover:text-blue-600">
-              Home
-            </Link>
             <Link
-              to="/visitor"
+              to="/admin/dashboard"
               className="text-slate-600 transition hover:text-blue-600"
             >
-              Visitor Portal
+              Dashboard
             </Link>
             <Link
               to="/staff"

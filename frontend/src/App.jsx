@@ -9,7 +9,6 @@ import {
   useLocation,
 } from "react-router-dom";
 
-const HomePage = lazy(() => import("./pages/HomePage"));
 const VisitorPage = lazy(() => import("./pages/VisitorPage"));
 const MyTokensPage = lazy(() => import("./pages/MyTokensPage"));
 const StaffPage = lazy(() => import("./pages/StaffPage"));
@@ -135,10 +134,10 @@ function PlaceholderPage({
       </p>
 
       <Link
-        to="/"
+        to="/login"
         className="mt-6 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-700"
       >
-        Back to Home
+        Back to login
       </Link>
     </main>
   );
@@ -312,18 +311,12 @@ function App() {
       <Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center px-4 text-sm font-medium text-slate-600" role="status">Loading QueueEase…</div>}>
       <Routes>
 
-        {/* =========================
-            HOME
-        ========================== */}
+        {/* The public landing page is retired; send users to login or their module. */}
         <Route
           path="/"
-          element={
-            <ProtectedRoute user={user}>
-              {normalizeRole(user?.role) === "visitor"
-                ? <Navigate to="/my-tokens" replace />
-                : <HomePage />}
-            </ProtectedRoute>
-          }
+          element={user
+            ? <Navigate to={getHomePath(user.role)} replace />
+            : <Navigate to="/login" replace />}
         />
 
         {/* =========================

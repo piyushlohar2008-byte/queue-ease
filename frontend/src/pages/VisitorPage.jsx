@@ -13,6 +13,27 @@ import {
 } from "../services/api";
 import useQueueRealtime from "../hooks/useQueueRealtime";
 
+const normalizeOrganizationCategory = (value) =>
+  String(value ?? "").trim().toLowerCase().replace(/s$/, "");
+
+const getMainOrganizationStyle = (organization) => {
+  const categoryNames = [organization.name, organization.sector]
+    .filter(Boolean)
+    .map(normalizeOrganizationCategory);
+  const matchingStyle = Object.entries(sectorStyles).find(([category]) =>
+    categoryNames.includes(normalizeOrganizationCategory(category))
+  )?.[1];
+
+  return (
+    sectorStyles[organization.name] ||
+    sectorStyles[organization.sector] ||
+    matchingStyle || {
+      icon: "•",
+      color: "bg-slate-100 text-slate-700",
+    }
+  );
+};
+
 function VisitorPage() {
   // =========================================================
   // MAIN ORGANIZATION
@@ -564,9 +585,9 @@ function VisitorPage() {
               const isCurrent = step === currentStep;
               const isComplete = step < currentStep;
               return <li key={label} className="min-w-0">
-                        <button type="button" aria-current={isCurrent ? "step" : undefined} disabled={!available} onClick={onClick} className={`flex min-h-12 w-full min-w-0 items-center gap-2 rounded-xl border px-2 py-2 text-left text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed sm:gap-3 sm:px-3 sm:text-sm ${isCurrent ? "border-blue-600 bg-blue-600 text-white shadow-sm" : isComplete ? "border-blue-100 bg-blue-50 text-blue-800 hover:bg-blue-100" : "border-slate-200 bg-slate-50 text-slate-400"}`}>
+                        <button type="button" aria-current={isCurrent ? "step" : undefined} disabled={!available} onClick={onClick} className={`flex min-h-16 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center text-[10px] font-semibold leading-tight transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed sm:min-h-12 sm:flex-row sm:justify-start sm:gap-3 sm:px-3 sm:text-left sm:text-sm ${isCurrent ? "border-blue-600 bg-blue-600 text-white shadow-sm" : isComplete ? "border-blue-100 bg-blue-50 text-blue-800 hover:bg-blue-100" : "border-slate-200 bg-slate-50 text-slate-400"}`}>
                   <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs ${isCurrent ? "bg-white/20 text-white" : isComplete ? "bg-blue-100 text-blue-700" : "bg-white text-slate-400"}`}>{isComplete ? "✓" : step}</span>
-                  <span className="truncate">{label}</span>
+                  <span className="max-w-full break-words sm:truncate">{label}</span>
                 </button>
               </li>;
             })}
@@ -781,13 +802,7 @@ function VisitorPage() {
                   ) : filteredMainOrganizations.length > 0 ? (
                     filteredMainOrganizations.map(
                       (organization) => {
-                        const style =
-                          sectorStyles[organization.name] ||
-                          sectorStyles[organization.sector] || {
-                            icon: "•",
-                            color:
-                              "bg-slate-100 text-slate-700",
-                          };
+                        const style = getMainOrganizationStyle(organization);
 
                         return (
                           <button

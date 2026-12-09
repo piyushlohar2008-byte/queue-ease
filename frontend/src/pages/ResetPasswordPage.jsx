@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { resetPassword } from "../services/auth";
 import ThemeToggle from "../components/ThemeToggle";
+import QueueEaseMark from "../components/QueueEaseMark";
 
 export default function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -75,9 +76,7 @@ export default function ResetPasswordPage() {
           ← Back to login
         </Link>
 
-        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-blue-600 text-2xl font-bold text-white">
-          Q
-        </div>
+        <QueueEaseMark className="mb-6 h-14 w-14 rounded-xl text-2xl" />
 
         <p className="text-sm font-semibold uppercase tracking-wide text-blue-600">
           QueueEase Account
