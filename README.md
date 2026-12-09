@@ -45,7 +45,15 @@ Requirements: Node.js 20.19+ (or 22.12+), PostgreSQL, and npm.
    npm run dev
    ```
 
-The default frontend is `http://localhost:5173` and the API is `http://localhost:5000`. The seed creates sample categories, organizations, and services. It creates the four platform admin accounts only when the four-account JSON setting is present.
+The default frontend is `http://localhost:5173` and the API is `http://localhost:5000`. `npm run db:seed` provisions only the four platform admin credentials when the four-account JSON setting is present; it never creates organizations or services. To create the sample categories, organizations, and services for local development, explicitly allow and run the demo seed in a non-production environment:
+
+   ```powershell
+   $env:ALLOW_DEMO_SEED = "true"
+   npm run db:seed:demo
+   Remove-Item Env:ALLOW_DEMO_SEED
+   ```
+
+The demo seed refuses to run when `NODE_ENV=production` and requires the one-command `ALLOW_DEMO_SEED=true` opt-in. For a clean production database, run migrations and `npm run db:seed` with the real `PLATFORM_ADMIN_ACCOUNTS` configuration; this creates no demo organization data.
 
 When deploying behind a trusted reverse proxy, set `TRUST_PROXY` in `backend/.env` to the proxy hop count or trusted proxy CIDRs so IP-based rate limits use the original client address. Leave it unset for local development.
 
@@ -84,6 +92,7 @@ npm run lint
 npm run dev
 npm test
 npm run db:seed
+npm run db:seed:demo # requires ALLOW_DEMO_SEED=true and NODE_ENV other than production
 npx prisma migrate deploy
 npx prisma validate
 ```

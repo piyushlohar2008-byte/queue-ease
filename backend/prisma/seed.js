@@ -3,6 +3,15 @@ import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
+const seedDemoData = process.argv.includes("--demo");
+
+if (seedDemoData && process.env.NODE_ENV === "production") {
+  throw new Error("Demo data seeding is disabled in production.");
+}
+
+if (seedDemoData && process.env.ALLOW_DEMO_SEED !== "true") {
+  throw new Error("Demo data seeding requires ALLOW_DEMO_SEED=true.");
+}
 
 const mainOrganizations = [
   {
@@ -144,99 +153,101 @@ const organizations = [
 ];
 
 async function main() {
-  /*
-   * STEP 1
-   * Create the Main Organizations.
-   */
-  for (const mainOrganization of mainOrganizations) {
-    await prisma.mainOrganization.upsert({
-      where: {
-        id: mainOrganization.id,
-      },
-      update: {
-        name: mainOrganization.name,
-        description: mainOrganization.description,
-        status: "ACTIVE",
-      },
-      create: {
-        id: mainOrganization.id,
-        name: mainOrganization.name,
-        description: mainOrganization.description,
-        status: "ACTIVE",
-      },
-    });
-  }
-
-  /*
-   * STEP 2
-   * Create/update Sub-Organizations and connect
-   * each one to its Main Organization.
-   */
-  for (const organizationData of organizations) {
-    const { services, ...organization } = organizationData;
-
-    const mainOrganization = mainOrganizations.find(
-      (mainOrg) => mainOrg.name === organization.sector
-    );
-
-    if (!mainOrganization) {
-      throw new Error(
-        `Main Organization not found for sector: ${organization.sector}`
-      );
-    }
-
-    await prisma.organization.upsert({
-      where: {
-        id: organization.id,
-      },
-
-      update: {
-        name: organization.name,
-        sector: organization.sector,
-        description: organization.description,
-        location: organization.location,
-        status: "ACTIVE",
-        mainOrganizationId: mainOrganization.id,
-      },
-
-      create: {
-        ...organization,
-        status: "ACTIVE",
-        mainOrganizationId: mainOrganization.id,
-      },
-    });
-
+  if (seedDemoData) {
     /*
-     * STEP 3
-     * Create/update services belonging to this
-     * Sub-Organization.
+     * STEP 1
+     * Create the Main Organizations.
      */
-    for (const service of services) {
-      await prisma.service.upsert({
+    for (const mainOrganization of mainOrganizations) {
+      await prisma.mainOrganization.upsert({
         where: {
-          organizationId_name: {
-            organizationId: organization.id,
-            name: service.name,
-          },
+          id: mainOrganization.id,
         },
-
         update: {
-          description: service.description,
-          estimatedWaitMinutes: service.estimatedWaitMinutes,
+          name: mainOrganization.name,
+          description: mainOrganization.description,
           status: "ACTIVE",
         },
-
         create: {
-          ...service,
-          organizationId: organization.id,
+          id: mainOrganization.id,
+          name: mainOrganization.name,
+          description: mainOrganization.description,
           status: "ACTIVE",
         },
       });
     }
+
+    /*
+     * STEP 2
+     * Create/update Sub-Organizations and connect
+     * each one to its Main Organization.
+     */
+    for (const organizationData of organizations) {
+      const { services, ...organization } = organizationData;
+
+      const mainOrganization = mainOrganizations.find(
+        (mainOrg) => mainOrg.name === organization.sector
+      );
+
+      if (!mainOrganization) {
+        throw new Error(
+          `Main Organization not found for sector: ${organization.sector}`
+        );
+      }
+
+      await prisma.organization.upsert({
+        where: {
+          id: organization.id,
+        },
+
+        update: {
+          name: organization.name,
+          sector: organization.sector,
+          description: organization.description,
+          location: organization.location,
+          status: "ACTIVE",
+          mainOrganizationId: mainOrganization.id,
+        },
+
+        create: {
+          ...organization,
+          status: "ACTIVE",
+          mainOrganizationId: mainOrganization.id,
+        },
+      });
+
+      /*
+       * STEP 3
+       * Create/update services belonging to this
+       * Sub-Organization.
+       */
+      for (const service of services) {
+        await prisma.service.upsert({
+          where: {
+            organizationId_name: {
+              organizationId: organization.id,
+              name: service.name,
+            },
+          },
+
+          update: {
+            description: service.description,
+            estimatedWaitMinutes: service.estimatedWaitMinutes,
+            status: "ACTIVE",
+          },
+
+          create: {
+            ...service,
+            organizationId: organization.id,
+            status: "ACTIVE",
+          },
+        });
+      }
+    }
   }
 
   const platformAdminConfig = process.env.PLATFORM_ADMIN_ACCOUNTS;
-  if (platformAdminConfig) {
+  if (!seedDemoData && platformAdminConfig) {
     let platformAdmins;
     try {
       platformAdmins = JSON.parse(platformAdminConfig);
@@ -276,13 +287,17 @@ async function main() {
     });
 
     console.log("Four platform administrator accounts seeded.");
-  } else {
+  } else if (!seedDemoData) {
     console.warn("Platform administrator accounts were not seeded. Configure PLATFORM_ADMIN_ACCOUNTS with exactly four accounts before running the platform admin module.");
   }
 
-  console.log("Main Organizations seeded successfully.");
-  console.log("Sub-Organizations seeded and linked successfully.");
-  console.log("Services seeded successfully.");
+  if (seedDemoData) {
+    console.log("Demo organizations and services seeded successfully.");
+  } else if (platformAdminConfig) {
+    console.log("Configured platform administrator credentials seeded; demo data was skipped.");
+  } else {
+    console.log("Demo data was skipped. Set PLATFORM_ADMIN_ACCOUNTS to provision administrators.");
+  }
 }
 
 main()
