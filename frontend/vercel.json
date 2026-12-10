@@ -4,6 +4,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://queueease-api-z27x.onrender.com/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }
