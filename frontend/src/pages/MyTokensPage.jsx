@@ -1,19 +1,21 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getMyTokens, cancelToken } from "../services/api";
 import useQueueRealtime from "../hooks/useQueueRealtime";
 import QueueDashboard from "./QueueDashboard";
 import { formatStoredDateTime } from "../utils/dateTime";
 
 function MyTokensPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [tokens, setTokens] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [cancelError, setCancelError] = useState("");
   const [cancellingTokenId, setCancellingTokenId] = useState(null);
   const [search, setSearch] = useState("");
-  const [activeView, setActiveView] = useState("tokens");
+  const activeView = location.pathname === "/queue-dashboard" ? "dashboard" : "tokens";
 
   // Fetch tokens belonging to the logged-in user.
   const loadTokens = useCallback(async (showLoader = false) => {
@@ -111,12 +113,7 @@ function MyTokensPage() {
           <Link to="/visitor" className="mt-4 inline-flex rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">Generate a token</Link>
         </div>
 
-        <div role="tablist" aria-label="Token views" className="mb-6 flex w-fit max-w-full gap-1 rounded-2xl border border-slate-200 bg-white p-1 shadow-sm">
-          <button type="button" role="tab" aria-selected={activeView === "tokens"} onClick={() => setActiveView("tokens")} className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${activeView === "tokens" ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50"}`}>My tokens</button>
-          <button type="button" role="tab" aria-selected={activeView === "dashboard"} onClick={() => setActiveView("dashboard")} className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${activeView === "dashboard" ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50"}`}>Queue dashboard</button>
-        </div>
-
-        {activeView === "dashboard" && <QueueDashboard embedded onViewTokens={() => setActiveView("tokens")} />}
+        {activeView === "dashboard" && <QueueDashboard embedded onViewTokens={() => navigate("/my-tokens")} />}
         {activeView === "tokens" && <>
 
         {/* Loading state */}

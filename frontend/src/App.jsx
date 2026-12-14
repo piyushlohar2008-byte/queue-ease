@@ -61,11 +61,13 @@ function getHomePath(role) {
 }
 
 function AppLayout({ children, user }) {
-  const hasMobileNavigation = normalizeRole(user?.role) !== "visitor";
-  const hasDesktopSidebar = ["staff", "admin", "platform_admin"].includes(normalizeRole(user?.role));
+  const role = normalizeRole(user?.role);
+  const hasMobileNavigation = role !== "visitor";
+  const hasDesktopSidebar = ["staff", "admin", "platform_admin"].includes(role);
+  const visitorBottomPadding = role === "visitor" ? "pb-24" : "";
 
   return (
-    <div className={`min-h-screen bg-canvas text-ink ${hasMobileNavigation ? "pb-20 min-[500px]:pb-0" : ""}`}>
+    <div className={`min-h-screen bg-canvas text-ink ${visitorBottomPadding || (hasMobileNavigation ? "pb-20 min-[500px]:pb-0" : "")}`}>
       <Navbar />
       <a href="#main-content" className="sr-only fixed left-4 top-4 z-[100] rounded-lg bg-surface px-4 py-3 font-semibold text-brand-700 shadow-lg focus:not-sr-only">
         Skip to main content
@@ -359,7 +361,7 @@ function App() {
               user={user}
               allowedRoles={["visitor"]}
             >
-              <Navigate to="/my-tokens" replace />
+              <MyTokensPage />
             </ProtectedRoute>
           }
         />

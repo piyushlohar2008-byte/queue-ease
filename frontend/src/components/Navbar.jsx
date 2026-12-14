@@ -70,7 +70,12 @@ const roleNavigation = {
       label: "Tokens",
       icon: "list",
     },
-
+    {
+      to: "/queue-dashboard",
+      label: "Queue dashboard",
+      mobileLabel: "Queue dashboard",
+      icon: "dashboard",
+    },
   ],
 
 
@@ -878,21 +883,15 @@ export default function Navbar() {
       )}
 
 
-      {/* ======================================================
-          FIXED MOBILE BOTTOM NAVIGATION
-          BELOW 500px
-      ======================================================= */}
+      {/* Visitors keep their two destinations in a bottom bar at every width;
+          other modules keep their existing small-screen bottom navigation. */}
 
-      {(!user || role !== "visitor") && (
-        <nav
-          aria-label="Mobile navigation"
-          className={`fixed inset-x-0 bottom-0 z-[60] flex min-h-[68px] items-stretch border-t px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] min-[500px]:hidden ${themedDark ? "border-white/10 bg-[#111a2c]" : "border-slate-200 bg-white"}`}
-        >
-          {bottomLinks.map(
-            renderBottomItem
-          )}
-        </nav>
-      )}
+      <nav
+        aria-label="Mobile navigation"
+        className={`fixed inset-x-0 bottom-0 z-[60] flex min-h-[68px] items-stretch border-t px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] ${role !== "visitor" ? "min-[500px]:hidden" : ""} ${themedDark ? "border-white/10 bg-[#111a2c]" : "border-slate-200 bg-white"}`}
+      >
+        {bottomLinks.map(renderBottomItem)}
+      </nav>
     </>
   );
 }
