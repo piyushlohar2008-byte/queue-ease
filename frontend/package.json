@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:vercel": "npm run build && node scripts/prepare-vercel-landing.js",
     "lint": "eslint .",
     "preview": "vite preview",
     "build:android": "vite build --mode android",
