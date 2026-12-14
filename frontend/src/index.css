@@ -238,6 +238,72 @@ main .rounded-3xl.border-slate-200.bg-white { box-shadow: var(--shadow-panel); }
 [data-theme="dark"] .shadow-xl,
 [data-theme="dark"] .shadow-2xl { --tw-shadow-color: rgb(0 0 0 / 0.25); }
 
+/* Keep Tailwind's pale blue gradient cards readable in dark mode. */
+[data-theme="dark"] [class~="from-surface"][class~="to-brand-50"] {
+  background-image: linear-gradient(
+    to bottom right,
+    var(--surface),
+    color-mix(in srgb, var(--surface-raised) 82%, var(--brand) 18%)
+  );
+}
+
+/* Reduce the amount of scrolling and oversized type in phone module views. */
+@media (max-width: 640px) {
+  html { font-size: clamp(14px, 3.8vw, 16px); }
+
+  .qe-login-main {
+    min-height: 100dvh;
+    padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  }
+
+  .qe-login-card {
+    width: min(100%, 560px);
+    margin-inline: auto;
+    border-radius: 1.25rem;
+  }
+
+  .qe-login-form-panel {
+    align-items: flex-start;
+    padding: clamp(1rem, 4.5vw, 1.5rem);
+  }
+
+  .qe-login-topline { margin-bottom: 1rem; }
+  .qe-login-intro { margin-bottom: 1.25rem; }
+  .qe-login-intro h2 { font-size: clamp(1.75rem, 8vw, 2.2rem); line-height: 1.1; }
+  .qe-login-roles { margin-bottom: 1rem; }
+  .qe-login-tabs { margin-bottom: 1rem; }
+  .qe-login-fields { --tw-space-y-reverse: 0; }
+  .qe-login-fields > :not([hidden]) ~ :not([hidden]) { margin-top: clamp(.75rem, 3vh, 1.1rem); }
+  .qe-login-field input { padding-block: .75rem; }
+  .qe-login-submit { min-height: 2.8rem; padding-block: .75rem; }
+
+  main#main-content {
+    padding-top: clamp(.75rem, 3.5vw, 1.25rem);
+    padding-bottom: max(clamp(.75rem, 3.5vw, 1.25rem), env(safe-area-inset-bottom, 0px));
+  }
+
+  main#main-content .text-3xl { font-size: clamp(1.45rem, 6vw, 1.75rem); line-height: 1.2; }
+  main#main-content .text-4xl { font-size: clamp(1.65rem, 7vw, 2rem); line-height: 1.15; }
+  main#main-content .text-5xl { font-size: clamp(1.9rem, 8vw, 2.4rem); line-height: 1.1; }
+  main#main-content .text-6xl { font-size: clamp(2.1rem, 9vw, 2.8rem); line-height: 1.05; }
+
+  main#main-content .p-6,
+  main#main-content .sm\:p-6 { padding: clamp(.875rem, 4vw, 1.125rem); }
+  main#main-content .p-7,
+  main#main-content .sm\:p-7 { padding: clamp(1rem, 4.5vw, 1.25rem); }
+  main#main-content .p-8,
+  main#main-content .sm\:p-8 { padding: clamp(1rem, 5vw, 1.5rem); }
+
+  main#main-content .py-8 { padding-block: clamp(1rem, 4vw, 1.5rem); }
+}
+
+@media (max-width: 640px) and (orientation: landscape) {
+  main#main-content .text-3xl { font-size: clamp(1.25rem, 4vw, 1.6rem); }
+  main#main-content .text-4xl { font-size: clamp(1.45rem, 4.8vw, 1.8rem); }
+  main#main-content .text-5xl { font-size: clamp(1.65rem, 5.4vw, 2.1rem); }
+  main#main-content .text-6xl { font-size: clamp(1.85rem, 6vw, 2.4rem); }
+}
+
 /* Keep the sign-in flow visible on short landscape screens (phones and tablets). */
 @media (orientation: landscape) and (max-height: 760px) {
   .qe-login-page[data-mode="login"] {

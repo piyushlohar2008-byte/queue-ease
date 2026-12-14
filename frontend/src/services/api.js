@@ -240,6 +240,13 @@ export async function markAllNotificationsAsRead() {
   );
 }
 
+export function registerPushDevice(token) {
+  return apiRequest("/notifications/devices", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+}
+
 export async function updateStaffAssignment(staffId, assignment) {
   return apiRequest(`/staff/${encodeURIComponent(staffId)}/assignment`, {
     method: "PATCH",

@@ -1,0 +1,23 @@
+name: Notify QueueEase visitors about app releases
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  notify-visitors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Send release notification to registered devices
+        run: node backend/scripts/notify-github-release.js
+        env:
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          APP_UPDATE_API_URL: ${{ secrets.APP_UPDATE_API_URL }}
+          APP_UPDATE_WEBHOOK_SECRET: ${{ secrets.APP_UPDATE_WEBHOOK_SECRET }}

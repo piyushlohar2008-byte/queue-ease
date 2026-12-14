@@ -66,6 +66,7 @@ model User {
   authSessions        Session[]
   passwordResetTokens PasswordResetToken[]
   notifications       Notification[]
+  pushDevices         PushDevice[]
   receivedAdminAssignments OrganizationAdminAssignment[] @relation("AdminAssignee")
   createdAdminAssignments OrganizationAdminAssignment[] @relation("AdminAssignmentActor")
   platformAdminCredential PlatformAdminCredential?
@@ -232,6 +233,19 @@ model Notification {
   @@index([userId, createdAt])
   @@index([userId, readAt])
   @@index([createdAt])
+}
+
+model PushDevice {
+  id         String   @id @default(uuid())
+  userId     String
+  token      String   @unique
+  platform   String   @default("ANDROID")
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
 }
 
 model OrganizationAdminAssignment {

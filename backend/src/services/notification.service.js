@@ -1,5 +1,6 @@
 import prisma from "../config/prisma.js";
 import { sendToUser } from "./realtime.service.js";
+import { sendPushToUser } from "./firebase-admin.service.js";
 
 const NOTIFICATION_RETENTION_MS = 24 * 60 * 60 * 1000;
 
@@ -50,6 +51,10 @@ export async function createNotification({
 
   sendToUser(userId, "NOTIFICATION", {
     notification,
+  });
+
+  void sendPushToUser({ userId, notification }).catch((error) => {
+    console.error("Push notification delivery error:", error);
   });
 
   return notification;

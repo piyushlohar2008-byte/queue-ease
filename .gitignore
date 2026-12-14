@@ -8,6 +8,7 @@ venv/
 !.env.example
 !.env.android-local.example
 frontend/android/keystore.properties
+frontend/android/app/google-services.json
 *.pem
 *.key
 secrets/

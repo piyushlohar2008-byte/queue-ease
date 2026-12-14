@@ -717,16 +717,6 @@ function VisitorPage() {
 
             {!selectedMainOrganization && (
               <section>
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 p-5 sm:p-6">
-                  <Link
-                    to="/my-tokens"
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-900 transition hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                  >
-                    <span aria-hidden="true">←</span>
-                    Go Back to Home Page
-                  </Link>
-                </div>
-
                 <div className="mb-5">
                   <h2 className="text-xl font-bold text-slate-900">
                     1. Select a main organization

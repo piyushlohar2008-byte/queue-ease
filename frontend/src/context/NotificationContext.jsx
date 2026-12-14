@@ -9,9 +9,13 @@ import {
   getNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
+  registerPushDevice,
 } from "../services/api";
 import NotificationContext from "./notification-context";
 import { API_BASE_URL } from "../services/config";
+import { Capacitor } from "@capacitor/core";
+import { PushNotifications } from "@capacitor/push-notifications";
+import { Browser } from "@capacitor/browser";
 
 const REALTIME_URL = `${API_BASE_URL}/realtime/queue`;
 
@@ -90,6 +94,71 @@ export function NotificationProvider({
     },
     [isVisitor, user]
   );
+
+  useEffect(() => {
+    if (!user?.id || !isVisitor || Capacitor.getPlatform() !== "android") return undefined;
+    let active = true;
+    const handles = [];
+
+    const addPushListener = async (eventName, callback) => {
+      const handle = await PushNotifications.addListener(eventName, callback);
+      if (active) handles.push(handle);
+      else await handle.remove();
+    };
+
+    const initializePush = async () => {
+      try {
+        await addPushListener("registration", ({ value }) => {
+          if (active && value) {
+            void registerPushDevice(value).catch((error) => {
+              console.error("Push device registration failed:", error);
+            });
+          }
+        });
+        await addPushListener("registrationError", (error) => {
+          console.error("Push notification registration error:", error);
+        });
+        await addPushListener("pushNotificationReceived", () => {
+          if (active) void loadNotifications();
+        });
+        await addPushListener("pushNotificationActionPerformed", ({ notification }) => {
+          const releaseUrl = notification?.data?.releaseUrl;
+          if (typeof releaseUrl === "string" && /^https:\/\/github\.com\/piyushlohar2008-byte\/queue-ease\/releases\//i.test(releaseUrl)) {
+            void Browser.open({ url: releaseUrl }).catch((error) => {
+              console.error("Unable to open the QueueEase release page:", error);
+            });
+          }
+        });
+
+        let permission = await PushNotifications.checkPermissions();
+        if (["prompt", "prompt-with-rationale"].includes(permission.receive)) {
+          permission = await PushNotifications.requestPermissions();
+        }
+        if (!active || permission.receive !== "granted") return;
+
+        if (Capacitor.getPlatform() === "android") {
+          await PushNotifications.createChannel({
+            id: "queueease-notifications",
+            name: "QueueEase notifications",
+            description: "Queue events and app update alerts",
+            importance: 4,
+            visibility: 1,
+            sound: "default",
+            vibration: true,
+          });
+        }
+        await PushNotifications.register();
+      } catch (error) {
+        console.error("Push notification setup failed:", error);
+      }
+    };
+
+    void initializePush();
+    return () => {
+      active = false;
+      handles.forEach((handle) => void handle.remove());
+    };
+  }, [user?.id, isVisitor, loadNotifications]);
 
   // ------------------------------------------------------------
   // NOTIFICATION SOUND
