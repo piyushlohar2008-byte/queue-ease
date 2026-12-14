@@ -5,14 +5,16 @@ import { sessionCookieOptions } from "../config/session-cookie.js";
 
 const COOKIE_NAME = "dqms_session";
 const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
+const REMEMBERED_SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 
-const createSession = async (user, res) => {
+const createSession = async (user, res, rememberMe = false) => {
+  const sessionDuration = rememberMe ? REMEMBERED_SESSION_DURATION_MS : SESSION_DURATION_MS;
   const token = randomBytes(32).toString("hex");
   await prisma.session.create({
-    data: { userId: user.id, tokenHash: hash(token), expiresAt: new Date(Date.now() + SESSION_DURATION_MS) },
+    data: { userId: user.id, tokenHash: hash(token), expiresAt: new Date(Date.now() + sessionDuration) },
   });
-  res.cookie(COOKIE_NAME, token, sessionCookieOptions(SESSION_DURATION_MS));
+  res.cookie(COOKIE_NAME, token, sessionCookieOptions(sessionDuration));
 };
 
 const issueTicket = async (credential) => {
@@ -98,7 +100,7 @@ export const verifySystemCredentials = async (req, res) => {
 
 export const setupPlatformAdminProfile = async (req, res) => {
   try {
-    const { ticket, name, password } = req.body;
+    const { ticket, name, password, rememberMe } = req.body;
     if (typeof name !== "string" || !name.trim() || typeof password !== "string" || password.length < 12) {
       return res.status(400).json({ success: false, message: "Enter your name and a personal password of at least 12 characters." });
     }
@@ -115,7 +117,7 @@ export const setupPlatformAdminProfile = async (req, res) => {
       return created;
     }, { isolationLevel: "Serializable" });
 
-    await createSession(user, res);
+    await createSession(user, res, rememberMe === true);
     await prisma.platformAccessTicket.deleteMany({ where: { tokenHash: hash(ticket) } });
     return res.status(201).json({ success: true, message: "Platform admin profile created.", user });
   } catch (error) {
@@ -127,7 +129,7 @@ export const setupPlatformAdminProfile = async (req, res) => {
 
 export const loginPlatformAdmin = async (req, res) => {
   try {
-    const { ticket, password } = req.body;
+    const { ticket, password, rememberMe } = req.body;
     if (typeof password !== "string" || !password) return res.status(400).json({ success: false, message: "Personal platform admin password is required." });
     const credential = await resolveTicket(ticket);
     if (!credential) return res.status(401).json({ success: false, message: "System verification expired. Start again." });
@@ -142,7 +144,7 @@ export const loginPlatformAdmin = async (req, res) => {
       status: credential.user.status,
       organizationId: null,
     };
-    await createSession(user, res);
+    await createSession(user, res, rememberMe === true);
     await prisma.platformAccessTicket.deleteMany({ where: { tokenHash: hash(ticket) } });
     return res.json({ success: true, message: "Platform admin login successful.", user });
   } catch (error) {

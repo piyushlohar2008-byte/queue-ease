@@ -39,6 +39,7 @@ function LoginPage({ onAuthSuccess }) {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [selectedRole, setSelectedRole] = useState("visitor");
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("info");
@@ -165,6 +166,7 @@ function LoginPage({ onAuthSuccess }) {
           email: email.trim(),
           password,
           role: selectedRole,
+          rememberMe,
         });
 
       // Handle an unknown email during login.
@@ -506,10 +508,11 @@ function LoginPage({ onAuthSuccess }) {
                   <label className="flex items-center gap-2 text-slate-600">
                     <input
                       type="checkbox"
-                      defaultChecked
+                      checked={rememberMe}
+                      onChange={(event) => setRememberMe(event.target.checked)}
                       className="h-4 w-4 rounded border-slate-300 accent-blue-600"
                     />
-                    Remember me
+                    Keep me signed in for 30 days
                   </label>
 
                   <button

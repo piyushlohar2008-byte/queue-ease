@@ -9,7 +9,7 @@
     },
     {
       "source": "/(.*)",
-      "destination": "/landing.html"
+      "destination": "/app.html"
     }
   ]
 }

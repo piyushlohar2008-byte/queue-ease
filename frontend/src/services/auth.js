@@ -134,7 +134,7 @@ export async function registerUser({
   });
 }
 
-export async function loginUser({ email, password, role }) {
+export async function loginUser({ email, password, role, rememberMe = false }) {
   if (!email?.trim() || !password) {
     return {
       success: false,
@@ -147,6 +147,7 @@ export async function loginUser({ email, password, role }) {
     email: email.trim().toLowerCase(),
     password,
     role,
+    rememberMe,
   });
 }
 

@@ -12,6 +12,7 @@ export default function PlatformAdminAccessPage({ onAuthSuccess }) {
   const [ticket, setTicket] = useState("");
   const [mode, setMode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -37,8 +38,8 @@ export default function PlatformAdminAccessPage({ onAuthSuccess }) {
     event.preventDefault(); setBusy(true); setError("");
     try {
       const result = mode === "profile_setup"
-        ? await setupPlatformProfile({ ticket, name: form.name, password: form.personalPassword })
-        : await loginPlatformPersonal({ ticket, password: form.personalPassword });
+        ? await setupPlatformProfile({ ticket, name: form.name, password: form.personalPassword, rememberMe })
+        : await loginPlatformPersonal({ ticket, password: form.personalPassword, rememberMe });
       finish(result);
     } catch (submitError) { setError(submitError.message || "Unable to complete platform admin sign-in."); }
     finally { setBusy(false); }
@@ -68,6 +69,7 @@ export default function PlatformAdminAccessPage({ onAuthSuccess }) {
             <label className="block text-sm font-semibold">{mode === "profile_setup" ? "Create personal platform admin password" : "Personal platform admin password"}<span className="relative mt-1.5 block"><input type={showPassword ? "text" : "password"} autoComplete={mode === "profile_setup" ? "new-password" : "current-password"} minLength={mode === "profile_setup" ? 12 : undefined} required value={form.personalPassword} onChange={(event) => setForm({ ...form, personalPassword: event.target.value })} className="w-full rounded-xl border border-slate-200 px-4 py-3 pr-16 font-normal" /><button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-blue-700">{showPassword ? "Hide" : "Show"}</button></span></label>
             {mode !== "profile_setup" && <Link to="/forgot-password" state={{ email: form.email }} className="-mt-2 inline-flex text-sm font-medium text-blue-700 hover:text-blue-800 hover:underline">Forgot personal password?</Link>}
             {mode === "profile_setup" && <p className="text-xs text-slate-500">Use at least 12 characters. This personal password is used after system-gateway verification.</p>}
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-600"><input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} className="h-4 w-4 rounded border-slate-300 accent-blue-600" />Keep me signed in for 30 days</label>
             <div className="flex gap-3"><button type="button" disabled={busy} onClick={() => { setStep("system"); setTicket(""); setForm({ ...form, systemPassword: "", personalPassword: "" }); setError(""); }} className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold">Start over</button><button disabled={busy} className="flex-1 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white disabled:opacity-50">{busy ? "Please wait…" : mode === "profile_setup" ? "Create admin profile" : "Sign in"}</button></div>
           </form>
         )}

@@ -10,6 +10,7 @@ import { consumeCaptchaChallenge } from "../services/captcha.service.js";
 import { sessionCookieOptions } from "../config/session-cookie.js";
 
 const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
+const REMEMBERED_SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
 const COOKIE_NAME = "dqms_session";
 const isValidEmail = (value) =>
   typeof value === "string" &&
@@ -20,10 +21,11 @@ const exceedsBcryptInputLimit = (value) => Buffer.byteLength(value, "utf8") > 72
 const hashSessionToken = (token) =>
   createHash("sha256").update(token).digest("hex");
 
-const createUserSession = async (user, res) => {
+const createUserSession = async (user, res, rememberMe = false) => {
+  const sessionDuration = rememberMe ? REMEMBERED_SESSION_DURATION_MS : SESSION_DURATION_MS;
   const sessionToken = randomBytes(32).toString("hex");
   const tokenHash = hashSessionToken(sessionToken);
-  const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
+  const expiresAt = new Date(Date.now() + sessionDuration);
 
   await prisma.session.create({
     data: {
@@ -33,7 +35,7 @@ const createUserSession = async (user, res) => {
     },
   });
 
-  res.cookie(COOKIE_NAME, sessionToken, sessionCookieOptions(SESSION_DURATION_MS));
+  res.cookie(COOKIE_NAME, sessionToken, sessionCookieOptions(sessionDuration));
 };
 
 const publicUser = (user) => ({
@@ -149,7 +151,7 @@ export const register = async (req, res) => {
 // POST /api/auth/login
 export const login = async (req, res) => {
   try {
-    const { email, password, role } = req.body;
+    const { email, password, role, rememberMe } = req.body;
 
     const allowedRoles = {
       visitor: ["VISITOR"],
@@ -257,7 +259,7 @@ export const login = async (req, res) => {
       assignedCounter: staffAssignments.length === 1 ? staffAssignments[0].counterId : null,
     };
 
-    await createUserSession(safeUser, res);
+    await createUserSession(safeUser, res, rememberMe === true);
 
     return res.status(200).json({
       success: true,
