@@ -17,6 +17,8 @@ In Render, add:
 - `FIREBASE_SERVICE_ACCOUNT_PATH`: path to a protected service-account JSON file (recommended on Render: `/etc/secrets/firebase-service-account.json`). Alternatively, set `FIREBASE_SERVICE_ACCOUNT_JSON` to the complete file contents.
 - `APP_UPDATE_WEBHOOK_SECRET`: a unique, randomly generated secret (at least 32 random characters).
 
+To configure Firebase in Render, open **Environment → Secret Files → Add file**, set the filename to `firebase-service-account.json`, paste the downloaded Firebase service-account JSON into its contents, then save. Render mounts this file at `/etc/secrets/firebase-service-account.json`. The protected Firebase JSON could not be transferred from the local Downloads folder by the browser automation, so this one private file still needs to be added directly in the Render dashboard.
+
 The release workflow also needs these GitHub repository Actions secrets:
 
 - `APP_UPDATE_API_URL`: the backend API root, including `/api`, for example `https://your-api.onrender.com/api`.
