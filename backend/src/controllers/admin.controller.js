@@ -56,13 +56,11 @@ export const getAdminServices = async (req, res) => {
 
 export const createAdminService = async (req, res) => {
   try {
-    const { name, description, estimatedWaitMinutes, counterLabel, counterLocation, schedule } = req.body;
+    const { name, description, counterLabel, counterLocation, schedule } = req.body;
     if (typeof name !== "string" || !name.trim()) return res.status(400).json({ success: false, message: "Service name is required." });
     if (name.trim().length > 100 || (description != null && (typeof description !== "string" || description.length > 1000))) {
       return res.status(400).json({ success: false, message: "Service details are too long." });
     }
-    const wait = estimatedWaitMinutes == null || estimatedWaitMinutes === "" ? null : Number(estimatedWaitMinutes);
-    if (wait !== null && (!Number.isInteger(wait) || wait < 0 || wait > 1440)) return res.status(400).json({ success: false, message: "Typical service time per visitor must be between 0 and 1440 minutes." });
 
     if (counterLabel !== undefined && (typeof counterLabel !== "string" || !counterLabel.trim() || counterLabel.trim().length > 80)) {
       return res.status(400).json({ success: false, message: "Enter a valid counter label." });
@@ -75,7 +73,7 @@ export const createAdminService = async (req, res) => {
     catch (scheduleError) { return res.status(400).json({ success: false, message: scheduleError.message }); }
     const service = await prisma.$transaction(async (tx) => {
       const created = await tx.service.create({
-        data: { organizationId: orgIdFor(req), name: name.trim(), description: description?.trim() || null, estimatedWaitMinutes: wait, settings: { operatingSchedule, counterSchedules: {} } },
+        data: { organizationId: orgIdFor(req), name: name.trim(), description: description?.trim() || null, settings: { operatingSchedule, counterSchedules: {} } },
       });
       if (counterLabel?.trim()) {
         await tx.counter.create({ data: { organizationId: orgIdFor(req), serviceId: created.id, label: counterLabel.trim(), location: counterLocation?.trim() || null } });
@@ -96,7 +94,7 @@ export const updateAdminService = async (req, res) => {
     const existing = await prisma.service.findFirst({ where: { id: req.params.serviceId, organizationId: orgIdFor(req) }, select: { id: true } });
     if (!existing) return res.status(404).json({ success: false, message: "Service not found in your organization." });
 
-    const { name, description, estimatedWaitMinutes, schedule } = req.body;
+    const { name, description, schedule } = req.body;
     const data = {};
     if (name !== undefined) {
       if (typeof name !== "string" || !name.trim() || name.trim().length > 100) return res.status(400).json({ success: false, message: "Enter a valid service name." });
@@ -105,11 +103,6 @@ export const updateAdminService = async (req, res) => {
     if (description !== undefined) {
       if (description !== null && (typeof description !== "string" || description.length > 1000)) return res.status(400).json({ success: false, message: "Service description is too long." });
       data.description = typeof description === "string" ? description.trim() || null : null;
-    }
-    if (estimatedWaitMinutes !== undefined) {
-      const wait = estimatedWaitMinutes === null || estimatedWaitMinutes === "" ? null : Number(estimatedWaitMinutes);
-      if (wait !== null && (!Number.isInteger(wait) || wait < 0 || wait > 1440)) return res.status(400).json({ success: false, message: "Typical service time per visitor must be between 0 and 1440 minutes." });
-      data.estimatedWaitMinutes = wait;
     }
     if (schedule !== undefined) {
       try {

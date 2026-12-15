@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import prisma from "../config/prisma.js";
 import { getOrganizationDate } from "../services/date.service.js";
-import { compareQueueOrder, getAdaptiveHandlingMinutes, getHandlingAverages, estimateQueueWaitMinutes } from "../services/queue-estimate.service.js";
+import { compareQueueOrder, DEFAULT_COUNTER_HANDLING_MINUTES, getAdaptiveHandlingMinutes, getHandlingAverages, estimateQueueWaitMinutes } from "../services/queue-estimate.service.js";
 import { publishQueueUpdate } from "../services/queue-update.service.js";
 import { getCounterLoadSnapshot } from "../services/counter-load.service.js";
 import { createNotification } from "../services/notification.service.js";
@@ -217,12 +217,12 @@ export const createToken = async (req, res) => {
     const averages = await getHandlingAverages([service.id]);
     const sessionTokens = await prisma.token.findMany({
       where: { sessionId: createdToken.sessionId },
-      select: { id: true, counterId: true, status: true, issuedAt: true, servingAt: true },
+      select: { id: true, counterId: true, status: true, issuedAt: true, servingAt: true, arrivalDeadline: true },
     });
     const initialWait = estimateQueueWaitMinutes({
       token: createdToken,
       sessionTokens,
-      averageHandlingMinutes: getAdaptiveHandlingMinutes(averages, service.id, createdToken.counterId, service.estimatedWaitMinutes),
+      averageHandlingMinutes: getAdaptiveHandlingMinutes(averages, service.id, createdToken.counterId, DEFAULT_COUNTER_HANDLING_MINUTES),
     });
     await createNotification({
       userId: req.user.id,
@@ -298,6 +298,7 @@ export const getMyTokens = async (req, res) => {
                 status: true,
                 issuedAt: true,
                 servingAt: true,
+                arrivalDeadline: true,
                 completedAt: true,
               },
             },
@@ -396,9 +397,12 @@ export const getMyTokens = async (req, res) => {
             averages,
             token.session.serviceId,
             token.counterId,
-            token.session.service.estimatedWaitMinutes,
+            DEFAULT_COUNTER_HANDLING_MINUTES,
           ),
         }),
+
+        arrivalDeadline: token.arrivalDeadline,
+        skipReason: token.skipReason,
 
         status:
           token.status.charAt(0) +

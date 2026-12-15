@@ -87,10 +87,10 @@ function OrganizationAdminPage({ user }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [staffForm, setStaffForm] = useState({ name: "", email: "", mobile: "", password: "", serviceId: "", counterId: "" });
-  const [serviceForm, setServiceForm] = useState({ name: "", description: "", estimatedWaitMinutes: "", counterLabel: "Counter 1", counterLocation: "", schedule: defaultSchedule });
+  const [serviceForm, setServiceForm] = useState({ name: "", description: "", counterLabel: "Counter 1", counterLocation: "", schedule: defaultSchedule });
   const [editingServiceId, setEditingServiceId] = useState("");
   const [confirmDeleteServiceId, setConfirmDeleteServiceId] = useState("");
-  const [serviceEditForm, setServiceEditForm] = useState({ name: "", description: "", estimatedWaitMinutes: "", schedule: defaultSchedule });
+  const [serviceEditForm, setServiceEditForm] = useState({ name: "", description: "", schedule: defaultSchedule });
   const [passwordForm, setPasswordForm] = useState({ currentPassword: "", newPassword: "" });
   const [showPasswords, setShowPasswords] = useState(false);
   const [auditFilter, setAuditFilter] = useState("ALL");
@@ -162,9 +162,8 @@ function OrganizationAdminPage({ user }) {
     try {
       await createOrganizationService({
         ...serviceForm,
-        estimatedWaitMinutes: serviceForm.estimatedWaitMinutes === "" ? null : Number(serviceForm.estimatedWaitMinutes),
       });
-      setServiceForm({ name: "", description: "", estimatedWaitMinutes: "", counterLabel: "Counter 1", counterLocation: "", schedule: defaultSchedule });
+      setServiceForm({ name: "", description: "", counterLabel: "Counter 1", counterLocation: "", schedule: defaultSchedule });
       setNotice("Service created.");
       await loadPage();
     } catch (submitError) { setError(submitError.message || "Unable to create service."); }
@@ -190,7 +189,6 @@ function OrganizationAdminPage({ user }) {
     try {
       await updateOrganizationService(serviceId, {
         ...changes,
-        estimatedWaitMinutes: changes.estimatedWaitMinutes === "" ? null : Number(changes.estimatedWaitMinutes),
       });
       setNotice("Service details updated.");
       setEditingServiceId("");
@@ -397,7 +395,6 @@ function OrganizationAdminPage({ user }) {
                     <div><h2 className="text-lg font-bold">Add a service</h2><p className="mt-1 text-sm text-slate-500">Visitors can join queues for active services.</p></div>
                     <label className="block text-sm font-semibold">Service name<input required maxLength={100} value={serviceForm.name} onChange={(event) => setServiceForm({ ...serviceForm, name: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label>
                     <label className="block text-sm font-semibold">Description<textarea rows={3} value={serviceForm.description} onChange={(event) => setServiceForm({ ...serviceForm, description: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label>
-                    <label className="block text-sm font-semibold">Typical service time per visitor (minutes)<input type="number" min="0" max="1440" value={serviceForm.estimatedWaitMinutes} onChange={(event) => setServiceForm({ ...serviceForm, estimatedWaitMinutes: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label>
                     <ScheduleFields schedule={serviceForm.schedule} onChange={(schedule) => setServiceForm({ ...serviceForm, schedule })} />
                     <div className="border-t border-slate-100 pt-4"><h3 className="text-sm font-bold">First service counter</h3><p className="mt-1 text-xs text-slate-500">A first counter is created with this service. You can add more counters below.</p></div>
                     <label className="block text-sm font-semibold">Counter name<input required maxLength={80} value={serviceForm.counterLabel} onChange={(event) => setServiceForm({ ...serviceForm, counterLabel: event.target.value })} placeholder="Counter 1" className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label>
@@ -411,15 +408,14 @@ function OrganizationAdminPage({ user }) {
                         {editingServiceId === service.id ? (
                           <form onSubmit={(event) => { event.preventDefault(); void saveServiceDetails(service.id, serviceEditForm); }} className="grid gap-3 sm:grid-cols-2">
                             <label className="block text-sm font-semibold">Service name<input required maxLength={100} value={serviceEditForm.name} onChange={(event) => setServiceEditForm({ ...serviceEditForm, name: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal" /></label>
-                            <label className="block text-sm font-semibold">Typical service time per visitor (minutes)<input type="number" min="0" max="1440" value={serviceEditForm.estimatedWaitMinutes} onChange={(event) => setServiceEditForm({ ...serviceEditForm, estimatedWaitMinutes: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal" /></label>
                             <label className="block text-sm font-semibold sm:col-span-2">Description<textarea rows={2} maxLength={1000} value={serviceEditForm.description} onChange={(event) => setServiceEditForm({ ...serviceEditForm, description: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal" /></label>
                             <div className="sm:col-span-2"><ScheduleFields schedule={serviceEditForm.schedule} onChange={(schedule) => setServiceEditForm({ ...serviceEditForm, schedule })} /></div>
                             <div className="flex gap-2 sm:col-span-2"><button type="submit" disabled={busy} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Saving…" : "Save details"}</button><button type="button" disabled={busy} onClick={() => setEditingServiceId("")} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold">Cancel</button></div>
                           </form>
                         ) : (
                           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div><p className="font-semibold">{service.name}</p><p className="mt-1 text-sm text-slate-600">{service.description || "No description added"}</p><p className="mt-1 text-xs text-slate-500">Typical service time per visitor: {service.estimatedWaitMinutes ?? "Not set"}{service.estimatedWaitMinutes == null ? "" : " min"} · {service._count?.staffAssignments ?? 0} staff assignments</p><p className="mt-1 text-xs font-medium text-blue-700">Operating: {scheduleLabel(service.settings?.operatingSchedule)}</p></div>
-                            <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => { setEditingServiceId(service.id); setServiceEditForm({ name: service.name, description: service.description || "", estimatedWaitMinutes: service.estimatedWaitMinutes == null ? "" : String(service.estimatedWaitMinutes), schedule: service.settings?.operatingSchedule || defaultSchedule }); }} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold hover:bg-slate-50">Edit schedule & details</button><button type="button" disabled={busy} onClick={() => setConfirmDeleteServiceId(confirmDeleteServiceId === service.id ? "" : service.id)} className="rounded-lg border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Delete service</button></div>
+                            <div><p className="font-semibold">{service.name}</p><p className="mt-1 text-sm text-slate-600">{service.description || "No description added"}</p><p className="mt-1 text-xs text-slate-500">{service._count?.staffAssignments ?? 0} staff assignments</p><p className="mt-1 text-xs font-medium text-blue-700">Operating: {scheduleLabel(service.settings?.operatingSchedule)}</p></div>
+                            <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => { setEditingServiceId(service.id); setServiceEditForm({ name: service.name, description: service.description || "", schedule: service.settings?.operatingSchedule || defaultSchedule }); }} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold hover:bg-slate-50">Edit schedule & details</button><button type="button" disabled={busy} onClick={() => setConfirmDeleteServiceId(confirmDeleteServiceId === service.id ? "" : service.id)} className="rounded-lg border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Delete service</button></div>
                           </div>
                         )}
                         {confirmDeleteServiceId === service.id && editingServiceId !== service.id && <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3"><p className="text-sm font-semibold text-rose-900">Delete {service.name} and its historical queue data?</p><p className="mt-1 text-xs text-rose-800">Active tokens prevent deletion. This cannot be undone.</p><div className="mt-3 flex gap-2"><button type="button" disabled={busy} onClick={() => void removeService(service)} className="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white">{busy ? "Deleting…" : "Confirm delete"}</button><button type="button" disabled={busy} onClick={() => setConfirmDeleteServiceId("")} className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Cancel</button></div></div>}

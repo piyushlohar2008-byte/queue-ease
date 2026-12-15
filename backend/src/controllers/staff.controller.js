@@ -5,7 +5,7 @@ import { writeAuditLog } from "../services/audit.service.js";
 import { getOrganizationDate, getOrganizationPeriodRange } from "../services/date.service.js";
 
 import { publishQueueUpdate } from "../services/queue-update.service.js";
-import { compareQueueOrder, getAdaptiveHandlingMinutes, getHandlingAverages, estimateQueueWaitMinutes } from "../services/queue-estimate.service.js";
+import { compareQueueOrder, DEFAULT_COUNTER_HANDLING_MINUTES, getAdaptiveHandlingMinutes, getHandlingAverages, estimateQueueWaitMinutes } from "../services/queue-estimate.service.js";
 
 import {
   createNotification,
@@ -682,6 +682,8 @@ export const getStaffQueue = async (req, res) => {
 
       issuedAt: token.issuedAt,
       calledAt: token.calledAt,
+      arrivalDeadline: token.arrivalDeadline,
+      skipReason: token.skipReason,
       servingAt: token.servingAt,
       completedAt: token.completedAt,
 
@@ -879,23 +881,17 @@ export const serveToken = async (req, res) => {
           }
 
           if (token.status === "WAITING") {
-            const nextWaitingToken = await tx.token.findFirst({
-              where: {
-                status: "WAITING",
-                ...(counterId ? { OR: [{ counterId }, { counterId: null }] } : {}),
-                session: sessionScope,
-              },
-              orderBy: [{ issuedAt: "asc" }, { id: "asc" }],
-              select: { id: true },
-            });
-            if (!nextWaitingToken || nextWaitingToken.id !== tokenId) {
-              const error = new Error("Only the next waiting token can be dispatched. Refresh the queue and try again.");
-              error.statusCode = 409;
-              throw error;
-            }
+            const error = new Error("Accept this token first so the visitor’s arrival timer can start.");
+            error.statusCode = 409;
+            throw error;
           }
 
           const now = new Date();
+          if (token.arrivalDeadline && token.arrivalDeadline <= now) {
+            const error = new Error("The visitor’s arrival time expired. This token is being timed out.");
+            error.statusCode = 409;
+            throw error;
+          }
 
           const updatedToken =
             await tx.token.update({
@@ -905,7 +901,7 @@ export const serveToken = async (req, res) => {
 
               data: {
                 status: "SERVING",
-                calledAt: now,
+                arrivalDeadline: null,
                 servingAt: now,
                 ...(counterId ? { counterId } : {}),
                 updatedAt: now,
@@ -948,7 +944,7 @@ export const serveToken = async (req, res) => {
     // Tell every visitor behind this one that their place and ETA changed.
     // The nearest visitor receives a clear "You're next" message.
     try {
-      const [queue, averages, service] = await Promise.all([
+      const [queue, averages] = await Promise.all([
         prisma.token.findMany({
           where: {
             sessionId: result.sessionId,
@@ -956,12 +952,11 @@ export const serveToken = async (req, res) => {
             ...(counterId ? { OR: [{ counterId }, { counterId: null }] } : {}),
           },
           orderBy: [{ issuedAt: "asc" }, { id: "asc" }],
-          select: { id: true, userId: true, tokenNumber: true, counterId: true, status: true, issuedAt: true, servingAt: true },
+          select: { id: true, userId: true, tokenNumber: true, counterId: true, status: true, issuedAt: true, arrivalDeadline: true, servingAt: true },
         }),
         getHandlingAverages([serviceId]),
-        prisma.service.findUnique({ where: { id: serviceId }, select: { estimatedWaitMinutes: true } }),
       ]);
-      const averageHandlingMinutes = getAdaptiveHandlingMinutes(averages, serviceId, counterId, service?.estimatedWaitMinutes);
+      const averageHandlingMinutes = getAdaptiveHandlingMinutes(averages, serviceId, counterId, DEFAULT_COUNTER_HANDLING_MINUTES);
       const nextVisitors = queue.filter((token) => token.userId && token.status === "WAITING" && compareQueueOrder(token, result) > 0);
       await Promise.allSettled(nextVisitors.map((visitor, index) => {
         const ahead = queue.filter((token) => token.id !== visitor.id && compareQueueOrder(token, visitor) < 0);
@@ -1237,6 +1232,14 @@ const updateTokenDecision = async (req, res, action) => {
     `;
     if (availabilityRows[0]?.availability !== "ONLINE") return res.status(409).json({ success: false, message: "Set your availability to Online before handling queue tokens." });
     const targetStatus = action === "accept" ? "CALLED" : "SKIPPED";
+    const arrivalMinutes = Number(req.body?.arrivalMinutes);
+    const skipReason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+    if (action === "accept" && (!Number.isInteger(arrivalMinutes) || arrivalMinutes < 1 || arrivalMinutes > 15)) {
+      return res.status(400).json({ success: false, message: "Choose an arrival window between 1 and 15 minutes." });
+    }
+    if (action === "reject" && (!skipReason || skipReason.length > 300)) {
+      return res.status(400).json({ success: false, message: "Choose a skip reason or enter one up to 300 characters." });
+    }
     const result = await prisma.$transaction(async (tx) => {
       const queueScope = {
         ...(counterId ? { OR: [{ counterId }, { counterId: null }] } : {}),
@@ -1276,25 +1279,55 @@ const updateTokenDecision = async (req, res, action) => {
         }
       }
       const now = new Date();
+      const arrivalDeadline = action === "accept" ? new Date(now.getTime() + arrivalMinutes * 60_000) : null;
       const updated = await tx.token.update({
         where: { id: token.id },
-        data: { status: targetStatus, ...(counterId ? { counterId } : {}), calledAt: action === "accept" ? now : token.calledAt, skippedAt: action === "reject" ? now : null },
+        data: {
+          status: targetStatus,
+          ...(counterId ? { counterId } : {}),
+          calledAt: action === "accept" ? now : token.calledAt,
+          arrivalDeadline,
+          skippedAt: action === "reject" ? now : null,
+          skipReason: action === "reject" ? skipReason : null,
+        },
       });
       await tx.queueEvent.create({
-        data: { tokenId: token.id, actorUserId: req.user.id, eventType: action === "accept" ? "CALLED" : "SKIPPED", eventTime: now, note: action === "accept" ? "Token accepted by staff." : "Visitor marked as skipped by staff." },
+        data: { tokenId: token.id, actorUserId: req.user.id, eventType: action === "accept" ? "CALLED" : "SKIPPED", eventTime: now, note: action === "accept" ? `Token accepted by staff. Visitor has ${arrivalMinutes} minutes to reach the counter.` : `Token skipped by staff. Reason: ${skipReason}` },
       });
       return updated;
     }, { isolationLevel: "Serializable" });
 
-    await notifyQueueVisitors(result.sessionId, { reason: "QUEUE_UPDATED", changedTokenId: result.id });
+    try {
+      await notifyQueueVisitors(result.sessionId, { reason: "QUEUE_UPDATED", changedTokenId: result.id });
+    } catch (notificationError) {
+      console.error("Staff queue update broadcast failed:", notificationError.message);
+    }
+    if (action === "accept" && result.userId) {
+      const assignedCounter = counterId ? await prisma.counter.findUnique({ where: { id: counterId }, select: { label: true } }) : null;
+      try {
+        await createNotification({
+          userId: result.userId,
+          tokenId: result.id,
+          type: "TOKEN_CALLED",
+          title: "Your token is ready",
+          message: `Please reach ${assignedCounter?.label || "the designated counter"} within ${arrivalMinutes} minutes.`,
+        });
+      } catch (notificationError) {
+        console.error("Unable to notify visitor that their token is ready:", notificationError.message);
+      }
+    }
     if (action === "reject" && result.userId) {
-      await createNotification({
-        userId: result.userId,
-        tokenId: result.id,
-        type: "TOKEN_REJECTED",
-        title: "Your token was skipped",
-        message: `Token DQ-${String(result.tokenNumber).padStart(4, "0")} was skipped by staff.`,
-      });
+      try {
+        await createNotification({
+          userId: result.userId,
+          tokenId: result.id,
+          type: "TOKEN_REJECTED",
+          title: "Your token was skipped",
+          message: `Token DQ-${String(result.tokenNumber).padStart(4, "0")} was skipped. Reason: ${skipReason}`,
+        });
+      } catch (notificationError) {
+        console.error("Unable to notify visitor that their token was skipped:", notificationError.message);
+      }
     }
     return res.json({ success: true, token: { id: result.id, status: targetStatus } });
   } catch (error) {

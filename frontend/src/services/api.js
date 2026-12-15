@@ -274,12 +274,18 @@ export function getStaffHistory(month = null) {
   return apiRequest(`/staff/history${query}`);
 }
 
-export function acceptStaffToken(tokenId) {
-  return apiRequest(`/staff/tokens/${encodeURIComponent(tokenId)}/accept`, { method: "POST" });
+export function acceptStaffToken(tokenId, arrivalMinutes) {
+  return apiRequest(`/staff/tokens/${encodeURIComponent(tokenId)}/accept`, {
+    method: "POST",
+    body: JSON.stringify({ arrivalMinutes }),
+  });
 }
 
-export function rejectStaffToken(tokenId) {
-  return apiRequest(`/staff/tokens/${encodeURIComponent(tokenId)}/reject`, { method: "POST" });
+export function rejectStaffToken(tokenId, reason) {
+  return apiRequest(`/staff/tokens/${encodeURIComponent(tokenId)}/reject`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
 }
 
 export async function getPlatformOrganizations() {

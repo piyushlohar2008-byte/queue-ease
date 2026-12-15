@@ -5,6 +5,7 @@ import { cleanupRateLimits } from "./middleware/rate-limit.middleware.js";
 import { cleanupRealtimeMessages, startRealtimeBus } from "./services/realtime.service.js";
 import { verifyEmailTransport } from "./config/email.js";
 import { enforceScheduledStaffAvailability } from "./services/staff-presence.service.js";
+import { startTokenTimeoutWorker } from "./services/token-timeout.service.js";
 
 const PORT = process.env.PORT || 5000;
 const HOST = process.env.HOST || (process.env.NODE_ENV === "production" ? "::" : "127.0.0.1");
@@ -15,6 +16,7 @@ const startServer = async () => {
     console.log("PostgreSQL connected successfully");
 
     await startRealtimeBus();
+    startTokenTimeoutWorker();
     const refreshScheduledStaffPresence = () => {
       void enforceScheduledStaffAvailability().catch((error) => {
         console.error("Scheduled staff availability check failed:", error.message);

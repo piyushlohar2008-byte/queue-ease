@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { getMyTokens } from "../services/api";
 import useQueueRealtime from "../hooks/useQueueRealtime";
 import useVisibleInterval from "../hooks/useVisibleInterval";
+import ArrivalCountdown from "../components/ArrivalCountdown";
 import { formatStoredDateTime, formatStoredTime } from "../utils/dateTime";
 import { StatusBadge } from "../components/ui";
 
@@ -558,8 +559,9 @@ function QueueDashboard({ embedded = false, onViewTokens }) {
                     <div className="mt-6 grid gap-4 border-t border-white/15 pt-5 sm:grid-cols-3">
                       <div><p className="text-xs text-blue-200">Service</p><p className="mt-1 font-semibold">{selectedToken.serviceName || selectedToken.session?.Service?.name || "—"}</p></div>
                       <div><p className="text-xs text-blue-200">Counter</p><p className="mt-1 font-semibold">{selectedToken.counter?.label || "Awaiting assignment"}</p></div>
-                      <div><p className="text-xs text-blue-200">Your estimated wait</p><p className="mt-1 font-semibold">{selectedToken.estimatedWait ?? selectedToken.estimated_wait_minutes ?? "—"} min</p></div>
+                      <div><p className="text-xs text-blue-200">Your estimated wait</p><p className="mt-1 font-semibold">{selectedToken.estimatedWait ?? "—"} min</p></div>
                     </div>
+                    {selectedToken.status === "Called" && selectedToken.arrivalDeadline && <p className="mt-4 rounded-xl bg-amber-400/10 px-4 py-3 text-sm text-amber-100">Please reach {selectedToken.counter?.label || "the designated counter"} within <ArrivalCountdown deadline={selectedToken.arrivalDeadline} />. Your estimated wait includes this arrival window.</p>}
                   </div>
                 </section>
 
@@ -580,9 +582,7 @@ function QueueDashboard({ embedded = false, onViewTokens }) {
                     </div>
 
                     <p className="text-xl font-extrabold text-slate-900">
-                      {selectedToken.estimatedWait ??
-                        selectedToken.estimated_wait_minutes ??
-                        "—"}{" "}
+                      {selectedToken.estimatedWait ?? "—"}{" "}
                       min
                     </p>
 

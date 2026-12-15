@@ -5,6 +5,7 @@ import { getMyTokens, cancelToken } from "../services/api";
 import useQueueRealtime from "../hooks/useQueueRealtime";
 import useVisibleInterval from "../hooks/useVisibleInterval";
 import QueueDashboard from "./QueueDashboard";
+import ArrivalCountdown from "../components/ArrivalCountdown";
 import { formatStoredDateTime } from "../utils/dateTime";
 
 function MyTokensPage() {
@@ -241,6 +242,7 @@ function MyTokensPage() {
                           {token.serviceName}
                         </p>
                         {token.counter?.label && <p className="mt-1 text-xs text-slate-500">{token.counter.label}{token.counter.location ? ` · ${token.counter.location}` : ""}</p>}
+                        {token.status === "Called" && token.arrivalDeadline && <p className="mt-2 text-sm text-amber-700">Please reach the counter within <ArrivalCountdown deadline={token.arrivalDeadline} />.</p>}
                       </div>
 
                       <div className="rounded-xl bg-slate-50 px-4 py-3 sm:min-w-36 sm:text-right">

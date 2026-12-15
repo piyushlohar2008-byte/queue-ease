@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node --test",
     "dev": "nodemon src/server.js",
+    "prestart": "prisma migrate deploy",
     "start": "node src/server.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
@@ -25,10 +26,10 @@
     "express": "^5.2.1",
     "firebase-admin": "^14.6.0",
     "jsonwebtoken": "^9.0.3",
-    "nodemailer": "^10.0.13"
+    "nodemailer": "^10.0.13",
+    "prisma": "^6.19.3"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14",
-    "prisma": "^6.19.3"
+    "nodemon": "^3.1.14"
   }
 }

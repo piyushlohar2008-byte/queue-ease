@@ -353,7 +353,6 @@ export const getOrganizationServices = async (req, res) => {
         id: true,
         name: true,
         description: true,
-        estimatedWaitMinutes: true,
         settings: true,
       },
 
@@ -399,7 +398,6 @@ export const getOrganizationServices = async (req, res) => {
           id: service.id,
           name: service.name,
           description: service.description,
-          estimated_wait_minutes: service.estimatedWaitMinutes,
           schedule,
           operatingHours: serviceSchedule || counterSchedules.length <= 1
             ? formatSchedule(schedule)

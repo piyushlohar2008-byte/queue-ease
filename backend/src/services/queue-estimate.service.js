@@ -1,5 +1,7 @@
 import prisma from "../config/prisma.js";
 
+export const DEFAULT_COUNTER_HANDLING_MINUTES = 5;
+
 const averageOf = (rows) => {
   if (!rows.length) return null;
   const recentDurations = rows.slice(0, 20)
@@ -33,12 +35,8 @@ export async function getHandlingAverages(serviceIds) {
   });
 
   const perCounter = new Map();
-  const perService = new Map();
   for (const token of history) {
     const serviceId = token.session.serviceId;
-    const serviceRows = perService.get(serviceId) || [];
-    serviceRows.push(token);
-    perService.set(serviceId, serviceRows);
     if (token.counterId) {
       const key = `${serviceId}:${token.counterId}`;
       const counterRows = perCounter.get(key) || [];
@@ -48,16 +46,12 @@ export async function getHandlingAverages(serviceIds) {
   }
 
   const averages = new Map();
-  for (const serviceId of ids) {
-    averages.set(`${serviceId}:*`, averageOf(perService.get(serviceId) || []));
-  }
   for (const [key, rows] of perCounter) averages.set(key, averageOf(rows));
   return averages;
 }
 
 export function getAdaptiveHandlingMinutes(averages, serviceId, counterId, fallback = 0) {
-  const average = (counterId && averages.get(`${serviceId}:${counterId}`))
-    ?? averages.get(`${serviceId}:*`);
+  const average = counterId ? averages.get(`${serviceId}:${counterId}`) : null;
   return average ?? Math.max(0, Number(fallback) || 0);
 }
 
@@ -81,7 +75,12 @@ export function estimateQueueWaitMinutes({ token, sessionTokens, averageHandling
   // Show the expected time through this visitor's own service, not just the
   // time until staff is free. This keeps the initial estimate consistent with
   // the per-visitor handling time shown before token creation.
-  const wait = duration + earlierTokens.reduce((minutes, candidate) => {
+  const remainingArrivalMinutes = (candidate) => candidate.arrivalDeadline
+    ? Math.max(0, (candidate.arrivalDeadline.getTime() - now.getTime()) / 60000)
+    : 0;
+  const ownArrivalMinutes = token.status === "CALLED" ? remainingArrivalMinutes(token) : 0;
+  const wait = duration + ownArrivalMinutes + earlierTokens.reduce((minutes, candidate) => {
+    if (candidate.status === "CALLED") return minutes + duration + remainingArrivalMinutes(candidate);
     if (candidate.status !== "SERVING" || !candidate.servingAt) return minutes + duration;
     const elapsed = Math.max(0, (now.getTime() - candidate.servingAt.getTime()) / 60000);
     return minutes + Math.max(0, duration - elapsed);

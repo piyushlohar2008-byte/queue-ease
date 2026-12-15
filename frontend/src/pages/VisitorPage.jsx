@@ -485,7 +485,8 @@ function VisitorPage() {
         counter: serverToken.counter || selectedService.counters?.find((counter) => counter.id === selectedCounterId) || null,
 
         estimatedWait:
-          serverToken.estimatedWait ?? selectedService.estimated_wait_minutes,
+          serverToken.estimatedWait ?? 5,
+        arrivalDeadline: serverToken.arrivalDeadline ?? null,
 
         status:
           serverToken.status === "WAITING"
@@ -1217,19 +1218,6 @@ function VisitorPage() {
                                 </div>
                               )}
 
-                              <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-3">
-
-                                <span className="text-xs text-slate-500">
-                                  Typical time per visitor
-                                </span>
-
-                                <span className="text-sm font-semibold text-slate-700">
-                                  {service.estimated_wait_minutes == null
-                                    ? "Estimate after joining"
-                                    : `${service.estimated_wait_minutes} min`}
-                                </span>
-
-                              </div>
                             </button>
                           );
                         })}

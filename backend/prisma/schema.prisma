@@ -155,6 +155,8 @@ model Token {
   status      TokenStatus @default(WAITING)
   issuedAt    DateTime    @default(now()) @db.Timestamptz(3)
   calledAt    DateTime?   @db.Timestamptz(3)
+  arrivalDeadline DateTime? @db.Timestamptz(3)
+  skipReason  String?
   servingAt   DateTime?   @db.Timestamptz(3)
   completedAt DateTime?   @db.Timestamptz(3)
   skippedAt   DateTime?   @db.Timestamptz(3)
@@ -171,6 +173,7 @@ model Token {
   @@index([sessionId, status, issuedAt])
   @@index([userId, issuedAt])
   @@index([counterId, status, issuedAt])
+  @@index([status, arrivalDeadline])
 }
 
 model QueueEvent {

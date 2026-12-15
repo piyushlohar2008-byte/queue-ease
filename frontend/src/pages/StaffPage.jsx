@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Swal from "sweetalert2";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -15,6 +15,7 @@ import { downloadStaffHistoryExcel, downloadStaffHistoryPdf } from "../services/
 import useQueueRealtime from "../hooks/useQueueRealtime";
 import { formatStoredDateTime } from "../utils/dateTime";
 import { Button } from "../components/ui";
+import ArrivalCountdown from "../components/ArrivalCountdown";
 
 const EMPTY_TOKENS = [];
 
@@ -26,7 +27,7 @@ function StaffPage({ user }) {
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [processingTokenId, setProcessingTokenId] = useState(null);
-  const autoAcceptingTokenRef = useRef(null);
+  const [arrivalWindowMinutes, setArrivalWindowMinutes] = useState("3");
 
   const loadQueue = async (showRefreshing = false) => {
     try {
@@ -67,41 +68,8 @@ function StaffPage({ user }) {
   const currentToken = queue?.currentToken ?? null;
   const acceptedTokens = queue?.acceptedTokens ?? [];
   const nextWaitingToken = waitingTokens[0] ?? null;
-  const nextWaitingTokenId = nextWaitingToken?.id;
-  const currentTokenId = currentToken?.id;
   const nextToken = acceptedTokens[0] ?? nextWaitingToken;
   const availability = queue?.availability || "OFFLINE";
-
-  useEffect(() => {
-    if (availability !== "ONLINE" || currentTokenId || acceptedTokens.length || !nextWaitingTokenId) {
-      autoAcceptingTokenRef.current = null;
-      return undefined;
-    }
-
-    const candidateId = nextWaitingTokenId;
-    if (autoAcceptingTokenRef.current === candidateId) return undefined;
-    autoAcceptingTokenRef.current = candidateId;
-    let active = true;
-    setProcessingTokenId(candidateId);
-
-    acceptStaffToken(candidateId)
-      .then(() => getStaffQueue())
-      .then((latestQueue) => { if (active) setQueue(latestQueue); })
-      .catch((err) => {
-        if (!active) return;
-        setActionError(err?.message || "Unable to accept the next token automatically.");
-        return getStaffQueue().then((latestQueue) => { if (active) setQueue(latestQueue); }).catch(() => {});
-      })
-      .finally(() => {
-        // The queue update can change this effect's dependencies before the
-        // promise settles, which runs its cleanup and sets `active` false.
-        // Always release this token's busy state; otherwise the Start serving
-        // button stays stuck on “Starting…” until the page is reloaded.
-        setProcessingTokenId((currentId) => currentId === candidateId ? null : currentId);
-      });
-
-    return () => { active = false; };
-  }, [availability, currentTokenId, acceptedTokens.length, nextWaitingTokenId]);
 
   const queueStats = useMemo(() => {
     return {
@@ -155,12 +123,45 @@ function StaffPage({ user }) {
   });
 
   const handleDecision = async (tokenId, action) => {
+    let skipReason = "";
+    if (action === "reject") {
+      const result = await Swal.fire({
+        title: "Skip this token?",
+        html: `<label for="skip-reason" class="swal2-label">Choose a reason</label><select id="skip-reason" class="swal2-select"><option value="">Select a reason</option><option value="Visitor did not arrive">Visitor did not arrive</option><option value="Unable to contact visitor">Unable to contact visitor</option><option value="Wrong service or counter">Wrong service or counter</option><option value="Duplicate token">Duplicate token</option><option value="Other">Other</option></select><label id="skip-other-label" for="skip-other" class="swal2-label" hidden>Other reason</label><textarea id="skip-other" class="swal2-textarea" maxlength="300" placeholder="Enter the reason" hidden></textarea>`,
+        showCancelButton: true,
+        confirmButtonText: "Skip token",
+        cancelButtonText: "Keep token",
+        confirmButtonColor: "#e11d48",
+        didOpen: () => {
+          const select = document.getElementById("skip-reason");
+          const label = document.getElementById("skip-other-label");
+          const field = document.getElementById("skip-other");
+          select.addEventListener("change", () => {
+            const showOther = select.value === "Other";
+            label.hidden = !showOther;
+            field.hidden = !showOther;
+          });
+        },
+        preConfirm: () => {
+          const selection = document.getElementById("skip-reason").value;
+          const other = document.getElementById("skip-other").value.trim();
+          const reason = selection === "Other" ? other : selection;
+          if (!reason) {
+            Swal.showValidationMessage(selection === "Other" ? "Enter the reason for skipping." : "Choose a reason for skipping.");
+            return false;
+          }
+          return reason;
+        },
+      });
+      if (!result.isConfirmed) return;
+      skipReason = result.value;
+    }
+
     try {
       setActionError("");
-      if (action === "accept") autoAcceptingTokenRef.current = tokenId;
       setProcessingTokenId(tokenId);
-      if (action === "accept") await acceptStaffToken(tokenId);
-      else await rejectStaffToken(tokenId);
+      if (action === "accept") await acceptStaffToken(tokenId, Number(arrivalWindowMinutes));
+      else await rejectStaffToken(tokenId, skipReason);
       await loadQueue(true);
     } catch (err) {
       setActionError(err?.message || `Unable to ${action} this token.`);
@@ -414,11 +415,11 @@ function StaffPage({ user }) {
         {acceptedTokens.length > 0 && (
           <section className="rounded-panel border border-brand-500/30 bg-brand-50/70 p-5 shadow-panel sm:p-6">
             <h2 className="text-lg font-bold text-slate-900">Ready to serve</h2>
-            <p className="mt-1 text-sm text-slate-600">The next token is accepted automatically in queue order. Start serving when ready.</p>
+            <p className="mt-1 text-sm text-slate-600">The visitor has a limited time to reach the counter. Start serving before the arrival timer ends.</p>
             <div className="mt-3 divide-y divide-blue-100">
               {acceptedTokens.map((token) => (
                 <div key={token.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div><p className="text-lg font-bold">{token.tokenNumber}</p><p className="text-sm text-slate-600">{token.visitor?.name || "Visitor"}</p></div>
+                  <div><p className="text-lg font-bold">{token.tokenNumber}</p><p className="text-sm text-slate-600">{token.visitor?.name || "Visitor"}</p><p className="mt-1 text-sm text-amber-700">Arrival time remaining: <ArrivalCountdown deadline={token.arrivalDeadline} /></p></div>
                   <div className="flex flex-col gap-2 sm:flex-row"><Button onClick={() => handleServeToken(token.id)} disabled={queue?.availability !== "ONLINE" || Boolean(currentToken) || Boolean(processingTokenId)}>{processingTokenId === token.id ? "Starting…" : "Start serving"}</Button><Button variant="danger" onClick={() => handleDecision(token.id, "reject")} disabled={queue?.availability !== "ONLINE" || Boolean(processingTokenId)}>Skip token</Button></div>
                 </div>
               ))}
@@ -435,15 +436,14 @@ function StaffPage({ user }) {
                   Waiting Queue
                 </h2>
 
-                <p className="mt-1 text-sm text-slate-500">
-                  Tokens currently waiting for service.
-                </p>
+                <p className="mt-1 text-sm text-slate-500">Accept the next visitor to start their arrival timer.</p>
               </div>
 
               <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-bold text-amber-700">
                 {waitingTokens.length} waiting
               </span>
             </div>
+            <label className="mt-4 inline-flex items-center gap-3 text-sm font-semibold text-slate-700">Visitor arrival window<select value={arrivalWindowMinutes} onChange={(event) => setArrivalWindowMinutes(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"><option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option></select></label>
           </div>
 
           {waitingTokens.length === 0 ? (
@@ -488,9 +488,9 @@ function StaffPage({ user }) {
               {currentToken
                 ? "Complete the current token before the next visitor is accepted."
                 : acceptedTokens.length
-                  ? `${acceptedTokens[0].tokenNumber} is accepted and ready to serve.`
+                  ? `${acceptedTokens[0].tokenNumber} is accepted. Start serving before the arrival timer expires.`
                   : nextWaitingToken
-                    ? `${nextWaitingToken.tokenNumber} will be accepted automatically in queue order.`
+                    ? `${nextWaitingToken.tokenNumber} is next in line for acceptance.`
                     : "No waiting visitors to call."}
             </p>
           </div>
