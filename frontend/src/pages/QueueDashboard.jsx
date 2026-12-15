@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { getMyTokens } from "../services/api";
 import useQueueRealtime from "../hooks/useQueueRealtime";
+import useVisibleInterval from "../hooks/useVisibleInterval";
 import { formatStoredDateTime, formatStoredTime } from "../utils/dateTime";
 import { StatusBadge } from "../components/ui";
 
@@ -122,16 +123,12 @@ function QueueDashboard({ embedded = false, onViewTokens }) {
      * - the browser/network drops the stream
      * - the backend restarts
      */
-    const intervalId = setInterval(() => {
-      loadTokens(false);
-    }, 30000);
-
     return () => {
       isMountedRef.current = false;
-
-      clearInterval(intervalId);
     };
   }, []);
+
+  useVisibleInterval(() => loadTokens(false), 30000);
 
 
   // =========================================================

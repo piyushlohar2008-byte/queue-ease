@@ -148,6 +148,10 @@ const roleNavigation = {
 };
 
 const desktopRoleNavigation = {
+  visitor: [
+    { label: "Tokens", to: "/my-tokens", icon: "list" },
+    { label: "Queue dashboard", to: "/queue-dashboard", icon: "dashboard" },
+  ],
   staff: [
     { label: "Queue operations", to: "/staff", icon: "home" },
     { label: "Task history", to: "/staff/history", icon: "list" },
@@ -876,19 +880,18 @@ export default function Navbar() {
             })}
           </nav>
           <div className={`mt-auto rounded-2xl border p-4 backdrop-blur ${darkTheme ? "border-white/10 bg-white/5" : "border-slate-200 bg-slate-50"}`}>
-            <p className={`text-sm font-semibold ${darkTheme ? "text-white" : "text-slate-900"}`}>Your queue, in control</p>
-            <p className={`mt-1 text-xs leading-5 ${darkTheme ? "text-blue-100/75" : "text-slate-600"}`}>Manage operations from one secure workspace.</p>
+            <p className={`text-sm font-semibold ${darkTheme ? "text-white" : "text-slate-900"}`}>{role === "visitor" ? "Your queue, at a glance" : "Your queue, in control"}</p>
+            <p className={`mt-1 text-xs leading-5 ${darkTheme ? "text-blue-100/75" : "text-slate-600"}`}>{role === "visitor" ? "Track your tokens and follow queue progress." : "Manage operations from one secure workspace."}</p>
           </div>
         </aside>
       )}
 
 
-      {/* Visitors keep their two destinations in a bottom bar at every width;
-          other modules keep their existing small-screen bottom navigation. */}
+      {/* Visitors use the workspace sidebar on large screens and bottom tabs on smaller devices. */}
 
       <nav
         aria-label="Mobile navigation"
-        className={`fixed inset-x-0 bottom-0 z-[60] flex min-h-[68px] items-stretch border-t px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] ${role !== "visitor" ? "min-[500px]:hidden" : ""} ${themedDark ? "border-white/10 bg-[#111a2c]" : "border-slate-200 bg-white"}`}
+        className={`fixed inset-x-0 bottom-0 z-[60] flex min-h-[68px] items-stretch border-t px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] ${role === "visitor" ? "min-[1200px]:hidden" : "min-[500px]:hidden"} ${themedDark ? "border-white/10 bg-[#111a2c]" : "border-slate-200 bg-white"}`}
       >
         {bottomLinks.map(renderBottomItem)}
       </nav>

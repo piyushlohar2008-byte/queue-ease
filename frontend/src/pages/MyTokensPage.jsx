@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getMyTokens, cancelToken } from "../services/api";
 import useQueueRealtime from "../hooks/useQueueRealtime";
+import useVisibleInterval from "../hooks/useVisibleInterval";
 import QueueDashboard from "./QueueDashboard";
 import { formatStoredDateTime } from "../utils/dateTime";
 
@@ -38,14 +39,17 @@ function MyTokensPage() {
   }, []);
 
   useEffect(() => {
+    if (activeView !== "tokens") return undefined;
     queueMicrotask(() => {
       void loadTokens(false);
     });
-    const refreshTimer = window.setInterval(() => void loadTokens(false), 30000);
-    return () => window.clearInterval(refreshTimer);
-  }, [loadTokens]);
+  }, [activeView, loadTokens]);
 
-  useQueueRealtime(() => void loadTokens());
+  useVisibleInterval(() => loadTokens(false), 30000, activeView === "tokens");
+
+  useQueueRealtime(() => {
+    if (activeView === "tokens") void loadTokens();
+  });
 
   // Cancel a waiting token through the backend.
   const handleCancelToken = async (tokenId) => {

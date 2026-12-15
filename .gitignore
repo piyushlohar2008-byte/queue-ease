@@ -32,3 +32,7 @@ Thumbs.db
 
 # Local UI review screenshots
 tmp/queueease-*.png
+
+# Temporary report rendering dependencies and page previews
+tmp/pdfdeps/
+tmp/paper_render/*.png

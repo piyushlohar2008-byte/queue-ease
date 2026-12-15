@@ -135,7 +135,7 @@ function PlatformAdminPage({ user, onLogout }) {
       }
     };
 
-    const intervalId = window.setInterval(() => void refreshMetrics(), 5000);
+    const intervalId = window.setInterval(() => void refreshMetrics(), 15000);
     document.addEventListener("visibilitychange", refreshMetrics);
 
     return () => {

@@ -63,8 +63,8 @@ function getHomePath(role) {
 function AppLayout({ children, user }) {
   const role = normalizeRole(user?.role);
   const hasMobileNavigation = role !== "visitor";
-  const hasDesktopSidebar = ["staff", "admin", "platform_admin"].includes(role);
-  const visitorBottomPadding = role === "visitor" ? "pb-24" : "";
+  const hasDesktopSidebar = ["visitor", "staff", "admin", "platform_admin"].includes(role);
+  const visitorBottomPadding = role === "visitor" ? "pb-24 min-[1200px]:pb-0" : "";
 
   return (
     <div className={`min-h-screen bg-canvas text-ink ${visitorBottomPadding || (hasMobileNavigation ? "pb-20 min-[500px]:pb-0" : "")}`}>
