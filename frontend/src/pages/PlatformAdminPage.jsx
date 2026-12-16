@@ -363,19 +363,20 @@ function PlatformAdminPage({ user, onLogout }) {
                   {(search || adminCategoryFilter || adminOrganizationFilter) && <button type="button" onClick={() => { setSearch(""); setAdminCategoryFilter(""); setAdminOrganizationFilter(""); }} className="self-end rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100">Clear filters</button>}
                 </div>
                 {filteredAdmins.length ? <>
-                  <div className="divide-y divide-slate-100 min-[900px]:hidden">
-                    {filteredAdmins.map((admin) => <article key={admin.id} className="space-y-3 p-4">
-                      <div className="min-w-0"><h3 className="break-words font-semibold">{admin.name}</h3><p className="break-all text-sm text-slate-500">{admin.email}</p></div>
-                      <dl className="grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
-                        <div className="min-w-0"><dt className="text-xs text-slate-500">Category</dt><dd className="break-words font-medium">{admin.organization?.mainOrganization?.name || "—"}</dd></div>
-                        <div className="min-w-0"><dt className="text-xs text-slate-500">Sub-organization</dt><dd className="break-words font-medium">{admin.organization?.name || "—"}</dd></div>
-                        <div className="min-w-0"><dt className="text-xs text-slate-500">Assigned</dt><dd className="break-words font-medium">{formatStoredDateTime(admin.createdAt)}</dd></div>
-                        <div className="col-span-2 min-w-0"><dt className="text-xs text-slate-500">Assigned by</dt><dd className="break-words font-medium">{admin.assignedBy?.name || "Platform administrator"}</dd>{admin.assignedBy?.email && <dd className="break-all text-xs text-slate-500">{admin.assignedBy.email}</dd>}</div>
-                      </dl>
-                      <Link state={{ organizationId: admin.organization?.id }} to="/platform-admin/assign-admin" className="inline-flex min-h-11 items-center font-semibold text-blue-700 hover:underline">Change admin</Link>
-                    </article>)}
+                  <p className="px-4 pt-3 text-xs text-slate-500 min-[900px]:hidden">Swipe horizontally to view all assignment details.</p>
+                  <div className="overflow-x-auto overscroll-x-contain" role="region" aria-label="Current administrator assignments" tabIndex={0}>
+                    <table className="w-full min-w-[850px] text-left text-sm">
+                      <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Administrator</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Sub-organization</th><th className="px-4 py-3">Assigned</th><th className="px-4 py-3">Assigned by</th><th className="px-4 py-3">Action</th></tr></thead>
+                      <tbody className="divide-y divide-slate-100">{filteredAdmins.map((admin) => <tr key={admin.id}>
+                        <td className="whitespace-nowrap px-4 py-4"><div className="font-semibold">{admin.name}</div><div className="text-xs text-slate-500">{admin.email}</div></td>
+                        <td className="whitespace-nowrap px-4 py-4">{admin.organization?.mainOrganization?.name || "—"}</td>
+                        <td className="whitespace-nowrap px-4 py-4">{admin.organization?.name || "—"}</td>
+                        <td className="whitespace-nowrap px-4 py-4">{formatStoredDateTime(admin.createdAt)}</td>
+                        <td className="whitespace-nowrap px-4 py-4"><div className="font-medium">{admin.assignedBy?.name || "Platform administrator"}</div><div className="text-xs text-slate-500">{admin.assignedBy?.email || ""}</div></td>
+                        <td className="whitespace-nowrap px-4 py-4"><Link state={{ organizationId: admin.organization?.id }} to="/platform-admin/assign-admin" className="font-semibold text-blue-700 hover:underline">Change admin</Link></td>
+                      </tr>)}</tbody>
+                    </table>
                   </div>
-                  <div className="hidden overflow-x-auto min-[900px]:block"><table className="w-full min-w-[780px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Administrator</th><th className="px-5 py-3">Category</th><th className="px-5 py-3">Sub-organization</th><th className="px-5 py-3">Assigned</th><th className="px-5 py-3">Assigned by</th><th className="px-5 py-3">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{filteredAdmins.map((admin) => <tr key={admin.id}><td className="px-5 py-4"><div className="font-semibold">{admin.name}</div><div className="text-xs text-slate-500">{admin.email}</div></td><td className="px-5 py-4">{admin.organization?.mainOrganization?.name || "—"}</td><td className="px-5 py-4">{admin.organization?.name || "—"}</td><td className="px-5 py-4">{formatStoredDateTime(admin.createdAt)}</td><td className="px-5 py-4"><div className="font-medium">{admin.assignedBy?.name || "Platform administrator"}</div><div className="text-xs text-slate-500">{admin.assignedBy?.email || ""}</div></td><td className="px-5 py-4"><Link state={{ organizationId: admin.organization?.id }} to="/platform-admin/assign-admin" className="font-semibold text-blue-700 hover:underline">Change Admin</Link></td></tr>)}</tbody></table></div>
                 </> : <p className="p-10 text-center text-sm text-slate-500">No active admin assignments match this search.</p>}
               </section>
             )}
@@ -569,17 +570,16 @@ function AssignmentHistoryPanel({ history }) {
     <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-100 p-4 sm:p-5"><h2 className="text-lg font-bold">Administrator assignment history</h2><p className="mt-1 text-sm text-slate-500">Historical assignments remain visible after an administrator is replaced.</p></div>
       {history.length ? <>
-        <div className="divide-y divide-slate-100 min-[900px]:hidden">
-          {history.map((item) => <article key={item.id} className="space-y-3 p-4">
-            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="break-words font-semibold">{item.adminName}</h3><p className="break-all text-sm text-slate-500">{item.adminEmail}</p></div><span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800">{item.action === "REPLACED" ? "Replaced" : "Assigned"}</span></div>
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
-              <div className="min-w-0"><dt className="text-xs text-slate-500">Sub-organization</dt><dd className="break-words font-medium">{item.organization?.name || "Organization removed"}</dd><dd className="break-words text-xs text-slate-500">{item.organization?.mainOrganization?.name || "—"}</dd></div>
-              <div className="col-span-2 min-w-0"><dt className="text-xs text-slate-500">Assigned by</dt><dd className="break-words font-medium">{item.assignedBy?.name || "Platform administrator"}</dd>{item.assignedBy?.email && <dd className="break-all text-xs text-slate-500">{item.assignedBy.email}</dd>}</div>
-              <div className="min-w-0"><dt className="text-xs text-slate-500">Date</dt><dd className="break-words text-sm">{formatStoredDateTime(item.createdAt)}</dd></div>
-            </dl>
-          </article>)}
+        <p className="px-4 pt-3 text-xs text-slate-500 min-[900px]:hidden">Swipe horizontally to view every history column.</p>
+        <div className="overflow-x-auto overscroll-x-contain" role="region" aria-label="Administrator assignment history" tabIndex={0}>
+          <table className="w-full min-w-[820px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Action</th><th className="px-4 py-3">Administrator</th><th className="px-4 py-3">Sub-organization</th><th className="px-4 py-3">Assigned by</th><th className="px-4 py-3">Date</th></tr></thead><tbody className="divide-y divide-slate-100">{history.map((item) => <tr key={item.id}>
+            <td className="whitespace-nowrap px-4 py-4">{item.action === "REPLACED" ? "Replaced" : "Assigned"}</td>
+            <td className="whitespace-nowrap px-4 py-4"><div className="font-semibold">{item.adminName}</div><div className="text-xs text-slate-500">{item.adminEmail}</div></td>
+            <td className="whitespace-nowrap px-4 py-4"><div>{item.organization?.name || "Organization removed"}</div><div className="text-xs text-slate-500">{item.organization?.mainOrganization?.name || "—"}</div></td>
+            <td className="whitespace-nowrap px-4 py-4"><div>{item.assignedBy?.name || "Platform administrator"}</div><div className="text-xs text-slate-500">{item.assignedBy?.email || ""}</div></td>
+            <td className="whitespace-nowrap px-4 py-4 text-xs text-slate-500">{formatStoredDateTime(item.createdAt)}</td>
+          </tr>)}</tbody></table>
         </div>
-        <div className="hidden overflow-x-auto min-[900px]:block"><table className="w-full min-w-[800px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Action</th><th className="px-5 py-3">Administrator</th><th className="px-5 py-3">Sub-organization</th><th className="px-5 py-3">Assigned by</th><th className="px-5 py-3">Date</th></tr></thead><tbody className="divide-y divide-slate-100">{history.map((item) => <tr key={item.id}><td className="px-5 py-4">{item.action === "REPLACED" ? "Replaced" : "Assigned"}</td><td className="px-5 py-4"><div className="font-semibold">{item.adminName}</div><div className="text-xs text-slate-500">{item.adminEmail}</div></td><td className="px-5 py-4"><div>{item.organization?.name || "Organization removed"}</div><div className="text-xs text-slate-500">{item.organization?.mainOrganization?.name || "—"}</div></td><td className="px-5 py-4"><div>{item.assignedBy?.name || "Platform administrator"}</div><div className="text-xs text-slate-500">{item.assignedBy?.email || ""}</div></td><td className="px-5 py-4 text-xs text-slate-500">{formatStoredDateTime(item.createdAt)}</td></tr>)}</tbody></table></div>
       </> : <p className="p-8 text-center text-sm text-slate-500">No assignment history has been recorded yet.</p>}
     </section>
   );

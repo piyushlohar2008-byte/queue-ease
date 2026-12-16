@@ -150,9 +150,6 @@ function App() {
     getCurrentUser
   );
 
-  const [authLoading, setAuthLoading] =
-    useState(true);
-
   /*
    * Restore and validate the database-backed
    * cookie session on startup.
@@ -185,10 +182,6 @@ function App() {
 
         if (isMounted) {
           setUser(null);
-        }
-      } finally {
-        if (isMounted) {
-          setAuthLoading(false);
         }
       }
     };
@@ -255,8 +248,6 @@ function App() {
 
     setUser(normalizedUser);
 
-    setAuthLoading(false);
-
     window.dispatchEvent(
       new CustomEvent(
         "dqms-auth-change",
@@ -296,16 +287,6 @@ function App() {
 
     return true;
   };
-
-  if (authLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm font-medium text-slate-600">
-          Checking your session...
-        </p>
-      </div>
-    );
-  }
 
   return (
     <NotificationProvider user={user}>

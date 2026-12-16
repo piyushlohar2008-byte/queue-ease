@@ -1,7 +1,19 @@
 
 import { API_BASE_URL } from "./config";
 
-let currentUser = null;
+const AUTH_USER_STORAGE_KEY = "queueease-auth-user";
+let authRevision = 0;
+
+function readCachedUser() {
+  try {
+    const cachedUser = localStorage.getItem(AUTH_USER_STORAGE_KEY);
+    return cachedUser ? normalizeUser(JSON.parse(cachedUser)) : null;
+  } catch {
+    return null;
+  }
+}
+
+let currentUser = readCachedUser();
 
 function normalizeUser(user) {
   if (!user) return null;
@@ -10,6 +22,19 @@ function normalizeUser(user) {
     ...user,
     role: String(user.role || "").toLowerCase(),
   };
+}
+
+function persistCurrentUser(user) {
+  currentUser = normalizeUser(user);
+  authRevision += 1;
+  try {
+    if (currentUser) localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(currentUser));
+    else localStorage.removeItem(AUTH_USER_STORAGE_KEY);
+  } catch {
+    // The cookie remains the source of authentication; caching only avoids
+    // hiding the last module while the backend validates the session.
+  }
+  return currentUser;
 }
 
 async function authRequest(endpoint, payload) {
@@ -33,8 +58,7 @@ async function authRequest(endpoint, payload) {
       };
     }
 
-    const user = normalizeUser(data.user);
-    currentUser = user;
+    const user = persistCurrentUser(data.user);
 
     return {
       success: true,
@@ -57,11 +81,11 @@ export function getCurrentUser() {
 }
 
 export function setCurrentUser(user) {
-  currentUser = normalizeUser(user);
-  return currentUser;
+  return persistCurrentUser(user);
 }
 
 export async function initializeAuth() {
+  const startingRevision = authRevision;
   try {
     const response = await fetch(`${API_BASE_URL}/auth/me`, {
       method: "GET",
@@ -70,17 +94,18 @@ export async function initializeAuth() {
 
     const data = await response.json().catch(() => ({}));
 
+    // A login or logout that completed while this request was pending wins.
+    if (authRevision !== startingRevision) return currentUser;
+
     if (!response.ok || !data.user) {
-      currentUser = null;
+      persistCurrentUser(null);
       return null;
     }
 
-    currentUser = normalizeUser(data.user);
-    return currentUser;
+    return persistCurrentUser(data.user);
   } catch (error) {
     console.error("Unable to initialize authentication:", error);
-    currentUser = null;
-    return null;
+    return currentUser;
   }
 }
 
@@ -181,7 +206,7 @@ export async function logoutUser() {
       };
     }
 
-    currentUser = null;
+    persistCurrentUser(null);
 
     return {
       success: true,
@@ -213,7 +238,7 @@ export async function deleteCurrentAccount() {
       };
     }
 
-    currentUser = null;
+    persistCurrentUser(null);
 
     return {
       success: true,

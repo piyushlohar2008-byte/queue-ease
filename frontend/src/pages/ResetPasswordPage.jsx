@@ -76,7 +76,7 @@ export default function ResetPasswordPage() {
           ← Back to login
         </Link>
 
-        <QueueEaseMark className="mb-6 h-14 w-14 rounded-xl text-2xl" />
+        <div className="mb-6"><QueueEaseMark className="h-14 w-14 rounded-xl text-2xl" /></div>
 
         <p className="text-sm font-semibold uppercase tracking-wide text-blue-600">
           QueueEase Account
