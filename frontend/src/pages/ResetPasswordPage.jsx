@@ -71,7 +71,7 @@ export default function ResetPasswordPage() {
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="qe-auth-brand-row mb-6">
           <Link to="/login" className="inline-flex text-sm font-medium text-slate-500 hover:text-blue-700">← Back to login</Link>
-          <QueueEaseMark className="h-12 w-12 shrink-0 rounded-2xl text-xl" />
+          <QueueEaseMark className="h-12 w-12 shrink-0 object-contain" />
         </div>
 
         <p className="text-sm font-semibold uppercase tracking-wide text-blue-600">

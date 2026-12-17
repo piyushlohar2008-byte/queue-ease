@@ -111,7 +111,7 @@ function RegisterOrganizationPage() {
         </div>
       </header>
 
-      <main id="main-content" className="qe-inquiry-main mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
+      <main id="main-content" className="qe-inquiry-main mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
         <div className="mb-8 text-center">
           <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">
             Organization Onboarding
@@ -181,7 +181,7 @@ function RegisterOrganizationPage() {
         ) : (
           <form
             onSubmit={handleSubmit}
-            className="space-y-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9"
+            className="space-y-7 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:space-y-8 sm:p-8"
           >
             <section>
               <div className="mb-5">

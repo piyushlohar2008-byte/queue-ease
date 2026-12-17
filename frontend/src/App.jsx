@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import Swal from "sweetalert2";
+import { Capacitor } from "@capacitor/core";
 
 import {
   Link,
@@ -22,6 +23,7 @@ const PlatformAdminPage = lazy(() => import("./pages/PlatformAdminPage"));
 const PlatformAdminAccessPage = lazy(() => import("./pages/PlatformAdminAccessPage"));
 
 import Navbar from "./components/Navbar";
+import QueueEaseMark from "./components/QueueEaseMark";
 
 import { NotificationProvider } from "./context/NotificationContext";
 
@@ -146,9 +148,11 @@ function PlaceholderPage({
 }
 
 function App() {
+  const isAndroidApp = Capacitor.getPlatform() === "android";
   const [user, setUser] = useState(
     getCurrentUser
   );
+  const [isRestoringSession, setIsRestoringSession] = useState(isAndroidApp);
 
   /*
    * Restore and validate the database-backed
@@ -156,6 +160,10 @@ function App() {
    */
   useEffect(() => {
     let isMounted = true;
+    const restoreStartedAt = Date.now();
+    const startupTimeout = window.setTimeout(() => {
+      if (isMounted) setIsRestoringSession(false);
+    }, 8000);
 
     const restoreSession = async () => {
       try {
@@ -183,6 +191,15 @@ function App() {
         if (isMounted) {
           setUser(null);
         }
+      } finally {
+        window.clearTimeout(startupTimeout);
+        const minimumSplashTimeRemaining = isAndroidApp
+          ? Math.max(0, 650 - (Date.now() - restoreStartedAt))
+          : 0;
+        if (minimumSplashTimeRemaining) {
+          await new Promise((resolve) => window.setTimeout(resolve, minimumSplashTimeRemaining));
+        }
+        if (isMounted) setIsRestoringSession(false);
       }
     };
 
@@ -190,8 +207,9 @@ function App() {
 
     return () => {
       isMounted = false;
+      window.clearTimeout(startupTimeout);
     };
-  }, []);
+  }, [isAndroidApp]);
 
   /*
    * Synchronize authentication changes within this tab.
@@ -290,6 +308,17 @@ function App() {
 
   return (
     <NotificationProvider user={user}>
+      {isAndroidApp && isRestoringSession && (
+        <div className="qe-native-startup" role="status" aria-live="polite">
+          <div className="qe-native-startup-content">
+            <div className="qe-native-startup-logo">
+              <QueueEaseMark className="h-24 w-24" />
+            </div>
+            <span className="qe-native-startup-spinner" aria-hidden="true" />
+            <p>Loading QueueEase…</p>
+          </div>
+        </div>
+      )}
 
       <Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center px-4 text-sm font-medium text-slate-600" role="status">Loading QueueEase…</div>}>
       <Routes>
