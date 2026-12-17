@@ -69,14 +69,10 @@ export default function ResetPasswordPage() {
     <main id="main-content" className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center bg-slate-50 px-5 py-10">
       <ThemeToggle compact className="fixed right-4 top-4 z-50" />
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <Link
-          to="/login"
-          className="mb-7 inline-flex text-sm font-medium text-slate-500 hover:text-blue-700"
-        >
-          ← Back to login
-        </Link>
-
-        <div className="mb-6"><QueueEaseMark className="h-14 w-14 rounded-xl text-2xl" /></div>
+        <div className="qe-auth-brand-row mb-6">
+          <Link to="/login" className="inline-flex text-sm font-medium text-slate-500 hover:text-blue-700">← Back to login</Link>
+          <QueueEaseMark className="h-12 w-12 shrink-0 rounded-2xl text-xl" />
+        </div>
 
         <p className="text-sm font-semibold uppercase tracking-wide text-blue-600">
           QueueEase Account

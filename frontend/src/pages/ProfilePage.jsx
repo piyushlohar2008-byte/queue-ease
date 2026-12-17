@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { deleteCurrentAccount } from "../services/auth";
 
-function ProfilePage({ user, onLogout }) {
+function ProfilePage({ user }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [message, setMessage] = useState("");
   const navigate = useNavigate();
@@ -66,8 +66,6 @@ function ProfilePage({ user, onLogout }) {
         return;
       }
 
-      onLogout();
-
       await Swal.fire({
         title: "Account Deleted",
         text: "The account has been permanently deleted.",
@@ -76,6 +74,7 @@ function ProfilePage({ user, onLogout }) {
         confirmButtonColor: "#2563eb",
       });
 
+      window.dispatchEvent(new CustomEvent("dqms-auth-change", { detail: { user: null } }));
       navigate("/login", { replace: true });
     } catch (error) {
       console.error("Account deletion error:", error);

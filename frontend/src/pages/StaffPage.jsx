@@ -430,8 +430,8 @@ function StaffPage({ user }) {
         {/* Waiting Queue */}
         <section className="rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 p-6">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <h2 className="text-xl font-bold text-slate-900">
                   Waiting Queue
                 </h2>
@@ -439,7 +439,7 @@ function StaffPage({ user }) {
                 <p className="mt-1 text-sm text-slate-500">Accept the next visitor to start their arrival timer.</p>
               </div>
 
-              <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-bold text-amber-700">
+              <span className="inline-flex w-fit shrink-0 whitespace-nowrap rounded-full bg-amber-50 px-3 py-1.5 text-sm font-bold leading-5 text-amber-700">
                 {waitingTokens.length} waiting
               </span>
             </div>

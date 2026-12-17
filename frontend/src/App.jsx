@@ -64,15 +64,15 @@ function AppLayout({ children, user }) {
   const role = normalizeRole(user?.role);
   const hasMobileNavigation = role !== "visitor";
   const hasDesktopSidebar = ["visitor", "staff", "admin", "platform_admin"].includes(role);
-  const visitorBottomPadding = role === "visitor" ? "pb-24 min-[1200px]:pb-0" : "";
+  const visitorBottomPadding = role === "visitor" ? "pb-[calc(6rem+env(safe-area-inset-bottom,0px))] min-[1200px]:pb-0" : "";
 
   return (
-    <div className={`min-h-screen bg-canvas text-ink ${visitorBottomPadding || (hasMobileNavigation ? "pb-20 min-[500px]:pb-0" : "")}`}>
+    <div className={`min-h-[100dvh] bg-canvas text-ink ${visitorBottomPadding || (hasMobileNavigation ? "pb-[calc(5rem+env(safe-area-inset-bottom,0px))] min-[500px]:pb-0" : "")}`}>
       <Navbar />
       <a href="#main-content" className="sr-only fixed left-4 top-4 z-[100] rounded-lg bg-surface px-4 py-3 font-semibold text-brand-700 shadow-lg focus:not-sr-only">
         Skip to main content
       </a>
-      <div className={hasDesktopSidebar ? "min-[1200px]:ml-64" : ""}>
+      <div className={`mobile-safe-content min-w-0 ${hasDesktopSidebar ? "min-[1200px]:ml-64" : ""}`}>
         {children}
       </div>
     </div>
@@ -388,7 +388,7 @@ function App() {
           path="/platform-admin/*"
           element={
             <ProtectedRoute user={user} allowedRoles={["platform_admin"]}>
-              <PlatformAdminPage user={user} onLogout={handleLogout} />
+              <PlatformAdminPage user={user} />
             </ProtectedRoute>
           }
         />
@@ -400,10 +400,7 @@ function App() {
           path="/profile"
           element={
             <ProtectedRoute user={user}>
-              <ProfilePage
-                user={user}
-                onLogout={handleLogout}
-              />
+              <ProfilePage user={user} />
             </ProtectedRoute>
           }
         />

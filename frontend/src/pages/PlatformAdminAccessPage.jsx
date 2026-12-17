@@ -49,8 +49,10 @@ export default function PlatformAdminAccessPage({ onAuthSuccess }) {
     <main id="main-content" className="qe-platform-access-main relative flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
       <ThemeToggle compact className="fixed right-4 top-4 z-50" />
       <section className="qe-platform-access-card w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-7 shadow-xl sm:p-9" data-step={step}>
-        <Link to="/login" className="text-sm font-medium text-slate-500 hover:text-blue-700">← Back to shared login</Link>
-        <div className="mt-7"><QueueEaseMark className="h-12 w-12 rounded-2xl text-xl" /></div>
+        <div className="qe-auth-brand-row mb-6">
+          <Link to="/login" className="text-sm font-medium text-slate-500 hover:text-blue-700">← Back to shared login</Link>
+          <QueueEaseMark className="h-12 w-12 shrink-0 rounded-2xl text-xl" />
+        </div>
         <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-blue-700">Private system gateway</p>
         <h1 className="mt-2 text-3xl font-bold text-slate-900">Platform Admin access</h1>
         <p className="mt-2 text-sm leading-6 text-slate-600">Verify the pre-issued system credentials, then set up or unlock your personal administrator profile.</p>

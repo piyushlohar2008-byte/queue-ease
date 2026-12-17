@@ -29,7 +29,7 @@ const navItems = [
   ["/platform-admin/assigned-admins", "Assigned Admins"],
 ];
 
-function PlatformAdminPage({ user, onLogout }) {
+function PlatformAdminPage({ user }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { theme } = useTheme();
@@ -419,7 +419,7 @@ function PlatformAdminPage({ user, onLogout }) {
                 setError("");
                 const result = await deleteCurrentAccount();
                 if (result.success) {
-                  onLogout();
+                  window.dispatchEvent(new CustomEvent("dqms-auth-change", { detail: { user: null } }));
                   navigate("/login", { replace: true });
                 } else {
                   setError(result.message || "Unable to delete the account.");
