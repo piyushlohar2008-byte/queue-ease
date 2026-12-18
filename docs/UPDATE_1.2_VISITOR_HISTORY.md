@@ -14,4 +14,4 @@
 
 ## Publishing status
 
-This update is prepared locally. It has not been pushed to the website or Android release.
+This update is committed and pushed to the website repository. The Android 1.2 release is published with the signed `app-release.apk` attached to GitHub Release `v1.2`.
