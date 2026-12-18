@@ -14,6 +14,7 @@ import {
   updateStaffAvailability,
 } from "../controllers/staff.controller.js";
 import { authenticateToken } from "../middleware/auth.middleware.js";
+import { getHandoverOptions, handoverStaffShift } from "../controllers/staff-handover.controller.js";
 
 const router = Router();
 
@@ -24,6 +25,8 @@ router.patch("/:staffId/assignment", authenticateToken, updateStaffAssignment);
 router.patch("/:staffId/status", authenticateToken, updateStaffStatus);
 router.delete("/:staffId", authenticateToken, deleteStaffAccount);
 router.patch("/availability", authenticateToken, updateStaffAvailability);
+router.get("/handover-options", authenticateToken, getHandoverOptions);
+router.post("/handover", authenticateToken, handoverStaffShift);
 
 // Staff queue
 router.get("/history", authenticateToken, getStaffHistory);

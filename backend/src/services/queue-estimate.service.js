@@ -56,7 +56,9 @@ export function getAdaptiveHandlingMinutes(averages, serviceId, counterId, fallb
 }
 
 export function compareQueueOrder(first, second) {
-  const timeDifference = first.issuedAt.getTime() - second.issuedAt.getTime();
+  const firstOrder = (first.queueOrderAt || first.requeuedAt || first.issuedAt).getTime();
+  const secondOrder = (second.queueOrderAt || second.requeuedAt || second.issuedAt).getTime();
+  const timeDifference = firstOrder - secondOrder;
   return timeDifference || String(first.id).localeCompare(String(second.id));
 }
 

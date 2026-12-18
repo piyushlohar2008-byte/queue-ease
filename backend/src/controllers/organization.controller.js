@@ -325,6 +325,7 @@ export const getOrganizationServices = async (req, res) => {
         id: true,
         name: true,
         timezone: true,
+        settings: true,
 
         mainOrganization: {
           select: {
@@ -377,7 +378,7 @@ export const getOrganizationServices = async (req, res) => {
 
       services: services.map((service, index) => {
         const counters = counterLoads[index].counters.map((counter) => {
-          const schedule = getEffectiveSchedule(service.settings, counter.id);
+          const schedule = getEffectiveSchedule(service.settings, counter.id) || organization.settings?.operatingSchedule || null;
           const scheduleStatus = getScheduleStatus(schedule, organization.timezone);
           return {
             ...counter,
@@ -389,7 +390,7 @@ export const getOrganizationServices = async (req, res) => {
         // When an organization configures hours on its counters rather than
         // the service itself, still expose those hours in the visitor's
         // service summary. Counter-level hours remain visible per counter.
-        const serviceSchedule = getEffectiveSchedule(service.settings);
+        const serviceSchedule = getEffectiveSchedule(service.settings) || organization.settings?.operatingSchedule || null;
         const counterSchedules = [...new Map(counters
           .filter((counter) => counter.schedule)
           .map((counter) => [JSON.stringify(counter.schedule), counter.schedule])).values()];

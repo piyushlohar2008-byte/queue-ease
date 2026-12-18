@@ -6,6 +6,7 @@ import { cleanupRealtimeMessages, startRealtimeBus } from "./services/realtime.s
 import { verifyEmailTransport } from "./config/email.js";
 import { enforceScheduledStaffAvailability } from "./services/staff-presence.service.js";
 import { startTokenTimeoutWorker } from "./services/token-timeout.service.js";
+import { startOperationalAlertWorker } from "./services/operational-alert.service.js";
 
 const PORT = process.env.PORT || 5000;
 const HOST = process.env.HOST || (process.env.NODE_ENV === "production" ? "::" : "127.0.0.1");
@@ -17,6 +18,7 @@ const startServer = async () => {
 
     await startRealtimeBus();
     startTokenTimeoutWorker();
+    startOperationalAlertWorker();
     const refreshScheduledStaffPresence = () => {
       void enforceScheduledStaffAvailability().catch((error) => {
         console.error("Scheduled staff availability check failed:", error.message);

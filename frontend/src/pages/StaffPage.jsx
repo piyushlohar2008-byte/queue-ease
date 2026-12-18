@@ -10,6 +10,8 @@ import {
   acceptStaffToken,
   rejectStaffToken,
   updateMyStaffAvailability,
+  getStaffHandoverOptions,
+  handoverStaffShift,
 } from "../services/api";
 import { downloadStaffHistoryExcel, downloadStaffHistoryPdf } from "../services/staff-report-export";
 import useQueueRealtime from "../hooks/useQueueRealtime";
@@ -28,6 +30,12 @@ function StaffPage({ user }) {
   const [actionError, setActionError] = useState("");
   const [processingTokenId, setProcessingTokenId] = useState(null);
   const [arrivalWindowMinutes, setArrivalWindowMinutes] = useState("3");
+  const [handoverOpen, setHandoverOpen] = useState(false);
+  const [handoverStaff, setHandoverStaff] = useState([]);
+  const [handoverTarget, setHandoverTarget] = useState("");
+  const [handoverReason, setHandoverReason] = useState("");
+  const [handoverBusy, setHandoverBusy] = useState(false);
+  const [selectedQueueId, setSelectedQueueId] = useState("");
 
   const loadQueue = async (showRefreshing = false) => {
     try {
@@ -40,7 +48,7 @@ function StaffPage({ user }) {
       }
 
       const data = await getStaffQueue();
-
+      setSelectedQueueId((current) => data.queues?.some((item) => item.queueId === current) ? current : (data.queues?.[0]?.queueId || ""));
       setQueue(data);
     } catch (err) {
       console.error("Load staff queue error:", err);
@@ -56,7 +64,7 @@ function StaffPage({ user }) {
   useEffect(() => {
     let active = true;
     const refresh = () => getStaffQueue()
-      .then((data) => { if (active) setQueue(data); })
+      .then((data) => { if (active) { setSelectedQueueId((current) => data.queues?.some((item) => item.queueId === current) ? current : (data.queues?.[0]?.queueId || "")); setQueue(data); } })
       .catch((err) => { if (active) setError(err?.message || "Unable to load the staff queue."); })
       .finally(() => { if (active) setLoading(false); });
     void refresh();
@@ -64,9 +72,13 @@ function StaffPage({ user }) {
     return () => { active = false; window.clearInterval(intervalId); };
   }, []);
 
-  const waitingTokens = queue?.waitingTokens || EMPTY_TOKENS;
-  const currentToken = queue?.currentToken ?? null;
-  const acceptedTokens = queue?.acceptedTokens ?? [];
+  const activeQueue = queue?.queues?.find((item) => item.queueId === selectedQueueId) || queue;
+  const waitingTokens = activeQueue?.waitingTokens || EMPTY_TOKENS;
+  const currentToken = activeQueue?.currentToken ?? null;
+  const acceptedTokens = activeQueue?.acceptedTokens ?? [];
+  const allQueueCurrentToken = queue?.queues?.some((item) => item.currentToken) || false;
+  const allAcceptedTokens = queue?.queues?.flatMap((item) => item.acceptedTokens || []) || acceptedTokens;
+  const allUnresolvedWaiting = queue?.queues?.reduce((sum, item) => sum + (item.waitingTokens?.length || 0), 0) ?? waitingTokens.length;
   const nextWaitingToken = waitingTokens[0] ?? null;
   const nextToken = acceptedTokens[0] ?? nextWaitingToken;
   const availability = queue?.availability || "OFFLINE";
@@ -74,9 +86,9 @@ function StaffPage({ user }) {
   const queueStats = useMemo(() => {
     return {
       waiting: waitingTokens.length,
-      completed: queue?.completedCount ?? 0,
+      completed: activeQueue?.completedCount ?? 0,
     };
-  }, [waitingTokens, queue]);
+  }, [waitingTokens, activeQueue]);
 
   const handleServeToken = async (tokenId) => {
     try {
@@ -176,12 +188,12 @@ function StaffPage({ user }) {
     setActionError("");
 
     if (nextAvailability === "OFFLINE") {
-      const unresolvedCount = waitingTokens.length + acceptedTokens.length;
-      if (currentToken || unresolvedCount > 0) {
+      const unresolvedCount = allUnresolvedWaiting + allAcceptedTokens.length;
+      if (allQueueCurrentToken || unresolvedCount > 0) {
         Swal.fire({
           icon: "warning",
           title: "Active Queue Protection",
-          html: `<p>You still have ${currentToken ? "a token currently being served" : ""}${currentToken && unresolvedCount > 0 ? " and " : ""}${unresolvedCount > 0 ? `${unresolvedCount} unresolved token(s)` : ""} in your active queue. Please complete or skip them before switching to offline.</p>`,
+          html: `<p>You still have ${allQueueCurrentToken ? "a token currently being served" : ""}${allQueueCurrentToken && unresolvedCount > 0 ? " and " : ""}${unresolvedCount > 0 ? `${unresolvedCount} unresolved token(s)` : ""} across your queues. Please complete or skip them before switching to offline.</p>`,
           confirmButtonColor: "#2563eb",
           confirmButtonText: "Understood",
         });
@@ -213,6 +225,28 @@ function StaffPage({ user }) {
         confirmButtonText: "OK",
       });
     }
+  };
+
+  const openHandover = async () => {
+    setActionError("");
+    try {
+      const result = await getStaffHandoverOptions();
+      setHandoverStaff(result.staff || []);
+      setHandoverTarget(result.staff?.[0]?.id || "");
+      setHandoverOpen(true);
+    } catch (err) { setActionError(err.message || "Unable to find eligible staff."); }
+  };
+
+  const submitHandover = async (event) => {
+    event.preventDefault();
+    setHandoverBusy(true); setActionError("");
+    try {
+      const result = await handoverStaffShift(handoverTarget, handoverReason);
+      setHandoverOpen(false); setHandoverReason("");
+      await loadQueue(true);
+      setActionError(result.message || "Shift handed over successfully.");
+    } catch (err) { setActionError(err.message || "Unable to hand over this shift."); }
+    finally { setHandoverBusy(false); }
   };
 
   if (location.pathname.endsWith("/history")) return <StaffHistoryPage />;
@@ -256,7 +290,7 @@ function StaffPage({ user }) {
             </div>
             <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
               <span className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-bold ${availability === "ONLINE" ? "bg-emerald-100 text-emerald-800" : availability === "BUSY" ? "bg-amber-100 text-amber-800" : "bg-slate-200 text-slate-700"}`}><span aria-hidden="true" className={`h-2 w-2 rounded-full ${availability === "ONLINE" ? "bg-emerald-500" : availability === "BUSY" ? "bg-amber-500" : "bg-slate-500"}`} />{availability}</span>
-              <button type="button" onClick={() => void handleAvailabilityChange()} disabled={refreshing || Boolean(currentToken)} aria-label={availability === "ONLINE" ? "Go offline" : "Go online"} className={`inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-xs font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${availability === "ONLINE" ? "border-rose-200 bg-white text-rose-700 hover:bg-rose-50" : "border-emerald-200 bg-emerald-600 text-white hover:bg-emerald-700"}`}>
+              <button type="button" onClick={() => void handleAvailabilityChange()} disabled={refreshing || allQueueCurrentToken} aria-label={availability === "ONLINE" ? "Go offline" : "Go online"} className={`inline-flex h-10 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${availability === "ONLINE" ? "border-rose-200 bg-white text-rose-700 hover:bg-rose-50" : "border-emerald-200 bg-emerald-600 text-white hover:bg-emerald-700"}`}>
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h16M14 6l6 6-6 6M10 6l-6 6 6 6" /></svg>
                 {availability === "ONLINE" ? "Go offline" : "Go online"}
               </button>
@@ -273,6 +307,20 @@ function StaffPage({ user }) {
             </nav>
           </div>
         </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex sm:items-center sm:justify-between sm:gap-4">
+          <div><h2 className="font-bold text-slate-900">Shift handover</h2><p className="mt-1 text-sm text-slate-500">Hand your queue to a colleague. Their own counter and queue stay assigned to them.</p></div>
+          <button type="button" disabled={availability !== "ONLINE" || allQueueCurrentToken} onClick={() => void openHandover()} className="mt-3 shrink-0 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:mt-0">Hand over shift</button>
+          {handoverOpen && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHandoverOpen(false); }}><form onSubmit={submitHandover} className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-2xl"><div><h3 className="text-xl font-bold">Hand over your queue</h3><p className="mt-1 text-sm text-slate-500">Your colleague will see your queue as a separate list alongside their own. Your counter assignment is unchanged.</p></div><label className="block text-sm font-semibold">Colleague<select required value={handoverTarget} onChange={(event) => setHandoverTarget(event.target.value)} className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-3" disabled={!handoverStaff.length}><option value="">{handoverStaff.length ? "Select colleague" : "No eligible colleagues are assigned to this service"}</option>{handoverStaff.map((staff) => <option value={staff.id} key={staff.id}>{staff.name} · {staff.availability === "ONLINE" ? "Online" : "Offline"} · own counter: {staff.currentCounter}</option>)}</select></label><label className="block text-sm font-semibold">Handover note<textarea required minLength={3} maxLength={300} rows={3} value={handoverReason} onChange={(event) => setHandoverReason(event.target.value)} placeholder="Add a brief reason or context" className="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-3 font-normal"/></label><p className="text-xs text-slate-500">The admin can see the handover in the audit log. Finish or resolve your currently accepted token first.</p><div className="flex justify-end gap-2"><button type="button" onClick={() => setHandoverOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold">Cancel</button><button disabled={handoverBusy || !handoverTarget} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{handoverBusy ? "Handing over…" : "Confirm handover"}</button></div></form></div>}
+        </section>
+
+        {(queue?.queues?.length || 0) > 1 && <section className="rounded-2xl border border-blue-200 bg-white p-4 shadow-sm" aria-label="Choose queue">
+          <h2 className="text-base font-bold text-slate-900">Your queues</h2>
+          <p className="mt-1 text-sm text-slate-500">Your assigned queue and handed-over queues stay separate. Select one to view and serve its visitors.</p>
+          <div className="mt-3 flex flex-wrap gap-2">{queue.queues.map((item) => <button key={item.queueId} type="button" onClick={() => setSelectedQueueId(item.queueId)} aria-pressed={selectedQueueId === item.queueId} className={`rounded-xl border px-4 py-2.5 text-left text-sm font-semibold ${selectedQueueId === item.queueId ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-700"}`}>
+            {item.queueType === "HANDOVER" ? `Handed over · ${item.sourceStaff?.name || "Colleague"}` : "My assigned queue"}<span className="mt-0.5 block text-xs font-normal opacity-80">{item.service.name} · {item.counter?.label || "All counters"} · {item.waitingTokens.length} waiting</span>
+          </button>)}</div>
+        </section>}
 
         {/* Error */}
         {error && (
@@ -300,7 +348,7 @@ function StaffPage({ user }) {
             </p>
 
             <p className="mt-2 text-xl font-bold text-slate-900">
-              {queue?.service?.name || "No service assigned"}
+              {activeQueue?.service?.name || "No service assigned"}
             </p>
           </div>
 
@@ -310,9 +358,9 @@ function StaffPage({ user }) {
             </p>
 
             <p className="mt-2 text-xl font-bold text-slate-900">
-              {queue?.counter?.label || "Not assigned"}
+              {activeQueue?.counter?.label || "Not assigned"}
             </p>
-            {queue?.counter?.location && <p className="mt-1 text-sm text-slate-500">{queue.counter.location}</p>}
+            {activeQueue?.counter?.location && <p className="mt-1 text-sm text-slate-500">{activeQueue.counter.location}</p>}
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -420,7 +468,7 @@ function StaffPage({ user }) {
               {acceptedTokens.map((token) => (
                 <div key={token.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div><p className="text-lg font-bold">{token.tokenNumber}</p><p className="text-sm text-slate-600">{token.visitor?.name || "Visitor"}</p><p className="mt-1 text-sm text-amber-700">Arrival time remaining: <ArrivalCountdown deadline={token.arrivalDeadline} /></p></div>
-                  <div className="flex flex-col gap-2 sm:flex-row"><Button onClick={() => handleServeToken(token.id)} disabled={queue?.availability !== "ONLINE" || Boolean(currentToken) || Boolean(processingTokenId)}>{processingTokenId === token.id ? "Starting…" : "Start serving"}</Button><Button variant="danger" onClick={() => handleDecision(token.id, "reject")} disabled={queue?.availability !== "ONLINE" || Boolean(processingTokenId)}>Skip token</Button></div>
+                  <div className="flex flex-col gap-2 sm:flex-row"><Button onClick={() => handleServeToken(token.id)} disabled={queue?.availability !== "ONLINE" || allQueueCurrentToken || Boolean(processingTokenId)}>{processingTokenId === token.id ? "Starting…" : "Start serving"}</Button><Button variant="danger" onClick={() => handleDecision(token.id, "reject")} disabled={queue?.availability !== "ONLINE" || Boolean(processingTokenId)}>Skip token</Button></div>
                 </div>
               ))}
             </div>
@@ -475,7 +523,7 @@ function StaffPage({ user }) {
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <Button onClick={() => handleDecision(token.id, "accept")} disabled={queue?.availability !== "ONLINE" || Boolean(currentToken) || acceptedTokens.length > 0 || index > 0 || Boolean(processingTokenId)}>{processingTokenId === token.id ? "Accepting…" : "Accept"}</Button>
+                    <Button onClick={() => handleDecision(token.id, "accept")} disabled={queue?.availability !== "ONLINE" || allQueueCurrentToken || allAcceptedTokens.length > 0 || index > 0 || Boolean(processingTokenId)}>{processingTokenId === token.id ? "Accepting…" : "Accept"}</Button>
                     <Button variant="danger" onClick={() => handleDecision(token.id, "reject")} disabled={queue?.availability !== "ONLINE" || Boolean(processingTokenId)}>Skip token</Button>
                   </div>
                 </div>

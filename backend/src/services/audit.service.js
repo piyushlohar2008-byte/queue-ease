@@ -1,8 +1,8 @@
 import prisma from "../config/prisma.js";
 
-export async function writeAuditLog({ actor, organizationId = null, action, entityType, entityId = null, details = null }) {
+export async function writeAuditLog({ client = prisma, actor, organizationId = null, action, entityType, entityId = null, details = null, throwOnError = false }) {
   try {
-    await prisma.$executeRaw`
+    await client.$executeRaw`
       INSERT INTO "AuditLog" (
         "actorUserId", "actorName", "actorEmail", "organizationId",
         "action", "entityType", "entityId", "details"
@@ -16,6 +16,7 @@ export async function writeAuditLog({ actor, organizationId = null, action, enti
     // Audit failures should be visible to operators without turning a
     // successful business action into a misleading failure response.
     console.error("Audit log write failed:", error);
+    if (throwOnError) throw error;
   }
 }
 

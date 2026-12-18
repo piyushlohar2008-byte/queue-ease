@@ -128,6 +128,8 @@ const roleNavigation = {
       to: "/admin/operations",
       icon: "list",
     },
+    { label: "Reports", mobileLabel: "Reports", to: "/admin/reports", icon: "dashboard" },
+    { label: "Settings", mobileLabel: "Settings", to: "/admin/settings", icon: "user" },
 
   ],
 
@@ -166,6 +168,8 @@ const desktopRoleNavigation = {
     { label: "Overview", to: "/admin/dashboard", icon: "dashboard" },
     { label: "Staff", to: "/admin/staff-management", icon: "users" },
     { label: "Services & counters", to: "/admin/operations", icon: "list" },
+    { label: "Reports", to: "/admin/reports", icon: "dashboard" },
+    { label: "Settings", to: "/admin/settings", icon: "user" },
   ],
   platform_admin: [
     { label: "Overview", to: "/platform-admin/home", icon: "dashboard" },
@@ -819,7 +823,7 @@ export default function Navbar() {
             </div>
           </div>}
 
-          {user && role === "visitor" && <NotificationBell />}
+          {user && ["visitor", "staff", "admin"].includes(role) && <NotificationBell />}
 
         </nav>
 

@@ -10,6 +10,7 @@ import { compareQueueOrder, DEFAULT_COUNTER_HANDLING_MINUTES, getAdaptiveHandlin
 import {
   createNotification,
 } from "../services/notification.service.js";
+import { getStaffQueueScopes, getStaffTokenScope } from "../services/staff-queue-scope.service.js";
 
 // ============================================================
 // REALTIME QUEUE NOTIFICATION HELPER
@@ -481,15 +482,63 @@ export const updateStaffAvailability = async (req, res) => {
     });
     const organization = await prisma.organization.findUnique({ where: { id: req.user.organizationId }, select: { timezone: true } });
     if (!assignment) return res.status(403).json({ success: false, message: "You are not assigned to an active service." });
-    await prisma.user.update({
-      where: { id: req.user.id },
-      data: { availability },
-    });
+    const today = getOrganizationDate(organization?.timezone);
+    let returnedQueues = [];
+    await prisma.$transaction(async (tx) => {
+      if (availability === "ONLINE") {
+        const handedQueues = await tx.staffHandover.findMany({ where: { fromStaffId: req.user.id, organizationId: req.user.organizationId, status: "ACTIVE" }, select: { id: true, serviceId: true, counterId: true, toStaffId: true } });
+        for (const handover of handedQueues) {
+          const serving = await tx.token.findFirst({ where: { ...(handover.counterId ? { OR: [{ counterId: handover.counterId }, { counterId: null }] } : {}), status: "SERVING", session: { organizationId: req.user.organizationId, serviceId: handover.serviceId, sessionDate: today, status: "OPEN" } }, select: { id: true } });
+          if (serving) {
+            const conflict = new Error("Your colleague is serving a visitor at your counter. Wait for that service to finish, then go online to take your queue back.");
+            conflict.statusCode = 409;
+            throw conflict;
+          }
+          returnedQueues.push(handover);
+          await tx.staffHandover.update({ where: { id: handover.id }, data: { status: "COMPLETED" } });
+          await writeAuditLog({ client: tx, actor: req.user, organizationId: req.user.organizationId, action: "STAFF_HANDOVER_RETURNED", entityType: "STAFF_HANDOVER", entityId: handover.id, details: { fromStaffId: req.user.id, toStaffId: handover.toStaffId, serviceId: handover.serviceId, counterId: handover.counterId, reason: "Original staff member returned online" }, throwOnError: true });
+        }
+      }
+      if (availability === "OFFLINE") {
+        const unfinished = await tx.token.findFirst({
+          where: { assignedStaffId: req.user.id, status: { in: ["CALLED", "SERVING"] }, session: { organizationId: req.user.organizationId, sessionDate: today } },
+          select: { id: true },
+        });
+        if (unfinished) {
+          const conflict = new Error("Complete or resolve your accepted token before going offline.");
+          conflict.statusCode = 409;
+          throw conflict;
+        }
+        const coveredQueues = await tx.staffHandover.findMany({ where: { toStaffId: req.user.id, organizationId: req.user.organizationId, status: "ACTIVE" }, select: { serviceId: true, counterId: true } });
+        for (const handover of coveredQueues) {
+          const waiting = await tx.token.findFirst({ where: { ...(handover.counterId ? { OR: [{ counterId: handover.counterId }, { counterId: null }] } : {}), status: { in: ["WAITING", "CALLED", "SERVING"] }, session: { organizationId: req.user.organizationId, serviceId: handover.serviceId, sessionDate: today, status: "OPEN" } }, select: { id: true } });
+          if (waiting) {
+            const conflict = new Error("Finish the handed-over queue before going offline.");
+            conflict.statusCode = 409;
+            throw conflict;
+          }
+          await tx.staffHandover.updateMany({ where: { toStaffId: req.user.id, serviceId: handover.serviceId, counterId: handover.counterId, status: "ACTIVE" }, data: { status: "COMPLETED" } });
+        }
+      }
+      const expectedAvailability = availability === "OFFLINE" ? "ONLINE" : "OFFLINE";
+      const availabilityUpdate = await tx.user.updateMany({ where: { id: req.user.id, organizationId: req.user.organizationId, availability: expectedAvailability }, data: { availability } });
+      if (availabilityUpdate.count !== 1) {
+        const conflict = new Error("Your availability changed. Refresh and try again.");
+        conflict.statusCode = 409;
+        throw conflict;
+      }
+      if (availability === "ONLINE") {
+        const activeShift = await tx.staffShift.findFirst({ where: { staffId: req.user.id, status: "ACTIVE" }, select: { id: true } });
+        if (!activeShift) await tx.staffShift.create({ data: { staffId: req.user.id, organizationId: req.user.organizationId, serviceId: assignment.serviceId, counterId: assignment.counterId } });
+      } else {
+        await tx.staffShift.updateMany({ where: { staffId: req.user.id, status: "ACTIVE" }, data: { status: "ENDED", endedAt: new Date() } });
+      }
+    }, { isolationLevel: "Serializable" });
+    await Promise.allSettled(returnedQueues.map((handover) => createNotification({ userId: handover.toStaffId, type: "STAFF_HANDOVER", title: "Handed-over queue returned", message: `${req.user.name} is back online. The ${assignment.counter?.label || "handed-over"} queue has returned to them and is no longer in your queue list.` })));
     await writeAuditLog({ actor: req.user, organizationId: req.user.organizationId, action: `STAFF_WENT_${availability}`, entityType: "STAFF", entityId: req.user.id });
 
     // Broadcast availability change to connected visitors/staff.
     try {
-      const today = getOrganizationDate(organization?.timezone);
       const activeSession = await prisma.queueSession.findFirst({
         where: { organizationId: req.user.organizationId, serviceId: assignment.serviceId, sessionDate: today, status: "OPEN" },
         select: { id: true },
@@ -502,6 +551,8 @@ export const updateStaffAvailability = async (req, res) => {
     return res.json({ success: true, availability });
   } catch (error) {
     console.error("Update staff availability error:", error);
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    if (error.code === "P2034") return res.status(409).json({ success: false, message: "Your availability changed. Refresh and try again." });
     return res.status(500).json({
       success: false,
       message: process.env.NODE_ENV === "development" && error instanceof Error
@@ -535,25 +586,8 @@ export const getStaffQueue = async (req, res) => {
       });
     }
 
-    // A staff member must have exactly one active service assignment.
-    const assignments =
-      await prisma.staffService.findMany({
-        where: {
-          staffId: req.user.id,
-
-          service: {
-            organizationId,
-            status: "ACTIVE",
-          },
-        },
-
-        include: {
-          service: true,
-          counter: true,
-        },
-      });
-
-    if (assignments.length === 0) {
+    const scopes = await getStaffQueueScopes(req.user.id, organizationId);
+    if (scopes.length === 0) {
       return res.status(403).json({
         success: false,
         message:
@@ -561,15 +595,6 @@ export const getStaffQueue = async (req, res) => {
       });
     }
 
-    if (assignments.length > 1) {
-      return res.status(409).json({
-        success: false,
-        message:
-          "Your account has multiple service assignments.",
-      });
-    }
-
-    const assignment = assignments[0];
     const staffAccount = await prisma.user.findUnique({
       where: { id: req.user.id },
       select: { availability: true },
@@ -579,85 +604,20 @@ export const getStaffQueue = async (req, res) => {
     const organization = await prisma.organization.findUnique({ where: { id: organizationId }, select: { timezone: true } });
     const today = getOrganizationDate(organization?.timezone);
 
-    const session =
-      await prisma.queueSession.findFirst({
-        where: {
-          organizationId,
-          serviceId: assignment.serviceId,
-          sessionDate: today,
-          status: "OPEN",
-        },
-
-        include: {
-          tokens: {
-            orderBy: [{ issuedAt: "asc" }, { id: "asc" }],
-
-            include: {
-              user: {
-                select: {
-                  id: true,
-                  name: true,
-                  email: true,
-                  mobile: true,
-                },
-              },
-            },
-          },
-        },
-      });
-
-    if (!session) {
-      // BUSY is a derived state while a token is actively serving. If the
-      // previous serving session was interrupted, release the orphaned state
-      // so today's queue actions do not remain disabled indefinitely.
-      if (savedAvailability === "BUSY") {
-        await prisma.user.updateMany({
-          where: { id: req.user.id, availability: "BUSY" },
-          data: { availability: "ONLINE" },
-        });
-        savedAvailability = "ONLINE";
-      }
-      return res.status(200).json({
-        success: true,
-
-        service: {
-          id: assignment.service.id,
-          name: assignment.service.name,
-        },
-
-        counter: assignment.counter
-          ? {
-              id: assignment.counter.id,
-              label: assignment.counter.label,
-              location: assignment.counter.location,
-            }
-          : null,
-
-        availability: savedAvailability,
-
-        currentToken: null,
-        waitingTokens: [],
-        acceptedTokens: [],
-        completedCount: 0,
-      });
-    }
-
-    const tokensForCounter = session.tokens.filter((token) =>
-      !assignment.counterId || !token.counterId || token.counterId === assignment.counterId
-    );
-
-    const waitingTokens = tokensForCounter.filter((token) => token.status === "WAITING");
-
-    const acceptedTokens = tokensForCounter.filter(
-      (token) => token.status === "CALLED"
-    );
-
-    const currentToken =
-      tokensForCounter.find(
-        (token) => token.status === "SERVING"
-      ) ?? null;
-
-    if (!currentToken && savedAvailability === "BUSY") {
+    const sessions = await prisma.queueSession.findMany({
+      where: { organizationId, serviceId: { in: [...new Set(scopes.map((scope) => scope.serviceId))] }, sessionDate: today, status: "OPEN" },
+      include: { tokens: { orderBy: [{ queueOrderAt: "asc" }, { id: "asc" }], include: { user: { select: { id: true, name: true, email: true, mobile: true } } } } },
+    });
+    const formatToken = (token) => ({ id: token.id, tokenNumber: `DQ-${String(token.tokenNumber).padStart(4, "0")}`, status: token.status.charAt(0) + token.status.slice(1).toLowerCase(), issuedAt: token.issuedAt, calledAt: token.calledAt, arrivalDeadline: token.arrivalDeadline, skipReason: token.skipReason, servingAt: token.servingAt, completedAt: token.completedAt, visitor: token.user ? { id: token.user.id, name: token.user.name, email: token.user.email, mobile: token.user.mobile } : null });
+    const queues = scopes.map((scope) => {
+      const session = sessions.find(({ serviceId }) => serviceId === scope.serviceId);
+      const tokens = (session?.tokens || []).filter((token) => !scope.counterId || !token.counterId || token.counterId === scope.counterId);
+      const current = tokens.find((token) => token.status === "SERVING") || null;
+      return { queueId: scope.queueId, queueType: scope.queueType, sourceStaff: scope.sourceStaff, service: { id: scope.service.id, name: scope.service.name }, counter: scope.counter ? { id: scope.counter.id, label: scope.counter.label, location: scope.counter.location } : null, availability: current ? "BUSY" : savedAvailability, currentToken: current ? formatToken(current) : null, waitingTokens: tokens.filter((token) => token.status === "WAITING").map(formatToken), acceptedTokens: tokens.filter((token) => token.status === "CALLED").map(formatToken), completedCount: tokens.filter((token) => token.status === "COMPLETED").length };
+    });
+    const visibleQueues = queues;
+    const currentTokenExists = visibleQueues.some(({ currentToken }) => currentToken);
+    if (!currentTokenExists && savedAvailability === "BUSY") {
       await prisma.user.updateMany({
         where: { id: req.user.id, availability: "BUSY" },
         data: { availability: "ONLINE" },
@@ -665,67 +625,8 @@ export const getStaffQueue = async (req, res) => {
       savedAvailability = "ONLINE";
     }
 
-    const completedCount =
-      tokensForCounter.filter(
-        (token) => token.status === "COMPLETED"
-      ).length;
-
-    const formatToken = (token) => ({
-      id: token.id,
-
-      tokenNumber:
-        `DQ-${String(token.tokenNumber).padStart(4, "0")}`,
-
-      status:
-        token.status.charAt(0) +
-        token.status.slice(1).toLowerCase(),
-
-      issuedAt: token.issuedAt,
-      calledAt: token.calledAt,
-      arrivalDeadline: token.arrivalDeadline,
-      skipReason: token.skipReason,
-      servingAt: token.servingAt,
-      completedAt: token.completedAt,
-
-      visitor: token.user
-        ? {
-            id: token.user.id,
-            name: token.user.name,
-            email: token.user.email,
-            mobile: token.user.mobile,
-          }
-        : null,
-    });
-
-    return res.status(200).json({
-      success: true,
-
-      service: {
-        id: assignment.service.id,
-        name: assignment.service.name,
-      },
-
-      counter: assignment.counter
-        ? {
-            id: assignment.counter.id,
-            label: assignment.counter.label,
-            location: assignment.counter.location,
-          }
-        : null,
-
-      availability: currentToken ? "BUSY" : savedAvailability,
-
-      currentToken:
-        currentToken
-          ? formatToken(currentToken)
-          : null,
-
-      waitingTokens:
-        waitingTokens.map(formatToken),
-      acceptedTokens: acceptedTokens.map(formatToken),
-
-      completedCount,
-    });
+    const ownQueue = visibleQueues.find(({ queueType }) => queueType === "OWN") || visibleQueues[0];
+    return res.status(200).json({ success: true, ...ownQueue, availability: currentTokenExists ? "BUSY" : savedAvailability, queues: visibleQueues });
   } catch (error) {
     console.error(
       "Get staff queue error:",
@@ -773,42 +674,15 @@ export const serveToken = async (req, res) => {
     // The staff member can only operate on their assigned service.
     // --------------------------------------------------------
 
-    const assignments =
-      await prisma.staffService.findMany({
-        where: {
-          staffId: req.user.id,
-
-          service: {
-            organizationId,
-            status: "ACTIVE",
-          },
-        },
-
-        select: {
-          serviceId: true,
-          counterId: true,
-        },
-      });
-
-    if (assignments.length === 0) {
+    const scope = await getStaffTokenScope(req.user.id, organizationId, tokenId);
+    if (!scope) {
       return res.status(403).json({
         success: false,
         message:
-          "You are not assigned to an active service.",
+          "This token is not in a queue assigned or handed over to you.",
       });
     }
-
-    if (assignments.length > 1) {
-      return res.status(409).json({
-        success: false,
-        message:
-          "Your account has multiple service assignments.",
-      });
-    }
-
-    const serviceId =
-      assignments[0].serviceId;
-    const counterId = assignments[0].counterId;
+    const { serviceId, counterId } = scope;
     const organization = await prisma.organization.findUnique({
       where: { id: organizationId },
       select: { timezone: true },
@@ -843,9 +717,8 @@ export const serveToken = async (req, res) => {
           const existingServingToken =
             await tx.token.findFirst({
               where: {
-                ...(counterId ? { OR: [{ counterId }, { counterId: null }] } : {}),
-                session: sessionScope,
-
+                assignedStaffId: req.user.id,
+                session: { organizationId, sessionDate: today, status: "OPEN" },
                 status: "SERVING",
               },
             });
@@ -903,6 +776,7 @@ export const serveToken = async (req, res) => {
                 status: "SERVING",
                 arrivalDeadline: null,
                 servingAt: now,
+                assignedStaffId: req.user.id,
                 ...(counterId ? { counterId } : {}),
                 updatedAt: now,
               },
@@ -951,8 +825,8 @@ export const serveToken = async (req, res) => {
             status: { in: ["WAITING", "CALLED", "SERVING"] },
             ...(counterId ? { OR: [{ counterId }, { counterId: null }] } : {}),
           },
-          orderBy: [{ issuedAt: "asc" }, { id: "asc" }],
-          select: { id: true, userId: true, tokenNumber: true, counterId: true, status: true, issuedAt: true, arrivalDeadline: true, servingAt: true },
+          orderBy: [{ queueOrderAt: "asc" }, { id: "asc" }],
+          select: { id: true, userId: true, tokenNumber: true, counterId: true, status: true, issuedAt: true, requeuedAt: true, queueOrderAt: true, arrivalDeadline: true, servingAt: true },
         }),
         getHandlingAverages([serviceId]),
       ]);
@@ -1064,42 +938,15 @@ export const completeToken = async (req, res) => {
     // Service lock
     // --------------------------------------------------------
 
-    const assignments =
-      await prisma.staffService.findMany({
-        where: {
-          staffId: req.user.id,
-
-          service: {
-            organizationId,
-            status: "ACTIVE",
-          },
-        },
-
-        select: {
-          serviceId: true,
-          counterId: true,
-        },
-      });
-
-    if (assignments.length === 0) {
+    const scope = await getStaffTokenScope(req.user.id, organizationId, tokenId);
+    if (!scope) {
       return res.status(403).json({
         success: false,
         message:
-          "You are not assigned to an active service.",
+          "This token is not in a queue assigned or handed over to you.",
       });
     }
-
-    if (assignments.length > 1) {
-      return res.status(409).json({
-        success: false,
-        message:
-          "Your account has multiple service assignments.",
-      });
-    }
-
-    const serviceId =
-      assignments[0].serviceId;
-    const counterId = assignments[0].counterId;
+    const { serviceId, counterId } = scope;
 
 
     // --------------------------------------------------------
@@ -1214,14 +1061,10 @@ const updateTokenDecision = async (req, res, action) => {
   try {
     if (req.user.role !== "STAFF") return res.status(403).json({ success: false, message: "Only staff members can update queue tokens." });
     const organizationId = req.user.organizationId;
-    const assignments = await prisma.staffService.findMany({
-      where: { staffId: req.user.id, service: { organizationId, status: "ACTIVE" } },
-      select: { serviceId: true, counterId: true },
-    });
-    if (!organizationId || assignments.length !== 1) {
-      return res.status(403).json({ success: false, message: "Your account must be assigned to exactly one active service." });
-    }
-    const { serviceId, counterId } = assignments[0];
+    if (!organizationId) return res.status(403).json({ success: false, message: "Your account is not linked to an organization." });
+    const scope = await getStaffTokenScope(req.user.id, organizationId, req.params.tokenId);
+    if (!scope) return res.status(403).json({ success: false, message: "This token is not in a queue assigned or handed over to you." });
+    const { serviceId, counterId } = scope;
     const organization = await prisma.organization.findUnique({
       where: { id: organizationId },
       select: { timezone: true },
@@ -1259,7 +1102,7 @@ const updateTokenDecision = async (req, res, action) => {
       }
       if (action === "accept") {
         const activeToken = await tx.token.findFirst({
-          where: { ...queueScope, status: { in: ["CALLED", "SERVING"] } },
+          where: { assignedStaffId: req.user.id, status: { in: ["CALLED", "SERVING"] }, session: { organizationId, sessionDate: today, status: "OPEN" } },
           select: { id: true },
         });
         if (activeToken) {
@@ -1269,7 +1112,7 @@ const updateTokenDecision = async (req, res, action) => {
         }
         const nextWaitingToken = await tx.token.findFirst({
           where: { ...queueScope, status: "WAITING" },
-          orderBy: [{ issuedAt: "asc" }, { id: "asc" }],
+          orderBy: [{ queueOrderAt: "asc" }, { id: "asc" }],
           select: { id: true },
         });
         if (nextWaitingToken?.id !== token.id) {
@@ -1289,6 +1132,7 @@ const updateTokenDecision = async (req, res, action) => {
           arrivalDeadline,
           skippedAt: action === "reject" ? now : null,
           skipReason: action === "reject" ? skipReason : null,
+          assignedStaffId: action === "accept" ? req.user.id : null,
         },
       });
       await tx.queueEvent.create({

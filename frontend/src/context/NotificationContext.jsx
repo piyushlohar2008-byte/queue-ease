@@ -39,7 +39,8 @@ export function NotificationProvider({
   const connectRealtimeRef = useRef(null);
 
   const audioContextRef = useRef(null);
-  const isVisitor = String(user?.role || "").toUpperCase() === "VISITOR";
+  const notificationRole = String(user?.role || "").toUpperCase();
+  const canUseNotifications = ["VISITOR", "STAFF", "ORGANIZATION_ADMIN"].includes(notificationRole);
 
   // ------------------------------------------------------------
   // LOAD NOTIFICATIONS FROM DATABASE
@@ -48,7 +49,7 @@ export function NotificationProvider({
   const loadNotifications = useCallback(
     async () => {
       const requestId = ++notificationRequestRef.current;
-      if (!user || !isVisitor) {
+      if (!user || !canUseNotifications) {
         setNotifications([]);
         setUnreadCount(0);
         notificationIdsRef.current.clear();
@@ -92,11 +93,11 @@ export function NotificationProvider({
         if (requestId === notificationRequestRef.current) setIsLoading(false);
       }
     },
-    [isVisitor, user]
+    [canUseNotifications, user]
   );
 
   useEffect(() => {
-    if (!user?.id || !isVisitor || Capacitor.getPlatform() !== "android") return undefined;
+    if (!user?.id || !canUseNotifications || Capacitor.getPlatform() !== "android") return undefined;
     let active = true;
     const handles = [];
 
@@ -158,7 +159,7 @@ export function NotificationProvider({
       active = false;
       handles.forEach((handle) => void handle.remove());
     };
-  }, [user?.id, isVisitor, loadNotifications]);
+  }, [user?.id, canUseNotifications, loadNotifications]);
 
   // ------------------------------------------------------------
   // NOTIFICATION SOUND
@@ -657,7 +658,7 @@ export function NotificationProvider({
     }
 
     let active = true;
-    if (isVisitor) {
+    if (canUseNotifications) {
       queueMicrotask(() => {
         if (active) void loadNotifications();
       });
@@ -694,7 +695,7 @@ export function NotificationProvider({
     };
   }, [
     user,
-    isVisitor,
+    canUseNotifications,
     loadNotifications,
     connectRealtime,
   ]);

@@ -405,12 +405,44 @@ export function deleteOrganizationCounter(counterId) {
   return apiRequest(`/admin/counters/${encodeURIComponent(counterId)}`, { method: "DELETE" });
 }
 
-export function getOrganizationTokenAudit() {
-  return apiRequest("/admin/tokens");
+export function getOrganizationTokenAudit(month) {
+  const params = month ? `?month=${encodeURIComponent(month)}` : "";
+  return apiRequest(`/admin/tokens${params}`);
 }
 
 export function getOrganizationAuditLog() {
   return apiRequest("/admin/audit-log");
+}
+
+export function getOrganizationReports(month, serviceId) {
+  const params = new URLSearchParams();
+  if (month) params.set("month", month);
+  if (serviceId) params.set("serviceId", serviceId);
+  return apiRequest(`/admin/reports${params.size ? `?${params}` : ""}`);
+}
+
+export function getOrganizationSettings() {
+  return apiRequest("/admin/settings");
+}
+
+export function updateOrganizationSettings(settings) {
+  return apiRequest("/admin/settings", { method: "PATCH", body: JSON.stringify(settings) });
+}
+
+export function recoverOrganizationToken(tokenId, reason) {
+  return apiRequest(`/admin/tokens/${encodeURIComponent(tokenId)}/recover`, { method: "POST", body: JSON.stringify({ reason }) });
+}
+
+export function getOperationalAlerts() {
+  return apiRequest("/admin/operational-alerts");
+}
+
+export function getStaffHandoverOptions() {
+  return apiRequest("/staff/handover-options");
+}
+
+export function handoverStaffShift(toStaffId, reason) {
+  return apiRequest("/staff/handover", { method: "POST", body: JSON.stringify({ toStaffId, reason }) });
 }
 
 export function changePassword(currentPassword, newPassword) {

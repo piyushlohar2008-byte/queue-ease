@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import useQueueRealtime from "../hooks/useQueueRealtime";
 import { formatStoredDateTime, formatStoredTime } from "../utils/dateTime";
+import { AdminReportsPage, AdminSettingsPage } from "./AdminInsightsPages";
 import {
   changePassword,
   createOrganizationService,
@@ -19,16 +20,20 @@ import {
   deleteStaffAccount,
   deleteOrganizationService,
   deleteOrganizationCounter,
+  recoverOrganizationToken,
 } from "../services/api";
 
 const pages = [
   ["/admin/dashboard", "Dashboard"],
   ["/admin/staff-management", "Staff Management"],
   ["/admin/operations", "Operations & Services"],
+  ["/admin/reports", "Reports & Alerts"],
+  ["/admin/settings", "Organization Settings"],
 ];
 
 const defaultSchedule = { days: [1, 2, 3, 4, 5], openTime: "09:00", closeTime: "17:00", queueCutoffTime: "", closedDates: [] };
 const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const currentLocalMonth = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`; };
 
 function scheduleLabel(schedule) {
   if (!schedule) return "Schedule not configured";
@@ -73,6 +78,13 @@ function ScheduleFields({ schedule, onChange }) {
   </fieldset>;
 }
 
+function ScheduleOverrideFields({ schedule, onChange, inheritsLabel }) {
+  return <div className="space-y-2">
+    <label className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={Boolean(schedule)} onChange={(event) => onChange(event.target.checked ? (schedule || defaultSchedule) : null)} className="h-4 w-4 rounded border-slate-300 text-blue-600" />Set custom hours</label>
+    {schedule ? <ScheduleFields schedule={schedule} onChange={onChange} /> : <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">Using {inheritsLabel}. Changes to the inherited schedule will apply here automatically.</p>}
+  </div>;
+}
+
 function OrganizationAdminPage({ user }) {
   const { pathname } = useLocation();
   const path = pathname === "/admin" ? "/admin/dashboard" : pathname;
@@ -87,16 +99,19 @@ function OrganizationAdminPage({ user }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [staffForm, setStaffForm] = useState({ name: "", email: "", mobile: "", password: "", serviceId: "", counterId: "" });
-  const [serviceForm, setServiceForm] = useState({ name: "", description: "", counterLabel: "Counter 1", counterLocation: "", schedule: defaultSchedule });
+  const [serviceForm, setServiceForm] = useState({ name: "", description: "", counterLabel: "Counter 1", counterLocation: "", schedule: null });
   const [editingServiceId, setEditingServiceId] = useState("");
   const [confirmDeleteServiceId, setConfirmDeleteServiceId] = useState("");
-  const [serviceEditForm, setServiceEditForm] = useState({ name: "", description: "", schedule: defaultSchedule });
+  const [serviceEditForm, setServiceEditForm] = useState({ name: "", description: "", schedule: null });
   const [passwordForm, setPasswordForm] = useState({ currentPassword: "", newPassword: "" });
   const [showPasswords, setShowPasswords] = useState(false);
   const [auditFilter, setAuditFilter] = useState("ALL");
+  const [auditMonth, setAuditMonth] = useState(currentLocalMonth);
   const [staffSearch, setStaffSearch] = useState("");
   const [staffStatusFilter, setStaffStatusFilter] = useState("ALL");
   const [confirmDeleteStaffId, setConfirmDeleteStaffId] = useState("");
+  const [recoveringTokenId, setRecoveringTokenId] = useState("");
+  const [recoveryReason, setRecoveryReason] = useState("");
 
   const loadPage = useCallback(async () => {
     try {
@@ -111,7 +126,7 @@ function OrganizationAdminPage({ user }) {
         const initialService = serviceData.services?.find((item) => item.status === "ACTIVE");
         setStaffForm((previous) => ({ ...previous, serviceId: previous.serviceId || initialService?.id || "", counterId: previous.counterId || initialService?.counters?.find((item) => item.status === "ACTIVE")?.id || "" }));
       } else if (path === "/admin/operations") {
-        const [serviceData, tokenData, auditData] = await Promise.all([getOrganizationAdminServices(), getOrganizationTokenAudit(), getOrganizationAuditLog()]);
+        const [serviceData, tokenData, auditData] = await Promise.all([getOrganizationAdminServices(), getOrganizationTokenAudit(auditMonth), getOrganizationAuditLog()]);
         setServices(serviceData.services ?? []);
         setAudit(tokenData.tokens ?? []);
         setAuditLogs(auditData.logs ?? []);
@@ -121,7 +136,7 @@ function OrganizationAdminPage({ user }) {
     } finally {
       setLoading(false);
     }
-  }, [path]);
+  }, [path, auditMonth]);
 
   useEffect(() => {
     let active = true;
@@ -163,7 +178,7 @@ function OrganizationAdminPage({ user }) {
       await createOrganizationService({
         ...serviceForm,
       });
-      setServiceForm({ name: "", description: "", counterLabel: "Counter 1", counterLocation: "", schedule: defaultSchedule });
+      setServiceForm({ name: "", description: "", counterLabel: "Counter 1", counterLocation: "", schedule: null });
       setNotice("Service created.");
       await loadPage();
     } catch (submitError) { setError(submitError.message || "Unable to create service."); }
@@ -395,7 +410,7 @@ function OrganizationAdminPage({ user }) {
                     <div><h2 className="text-lg font-bold">Add a service</h2><p className="mt-1 text-sm text-slate-500">Visitors can join queues for active services.</p></div>
                     <label className="block text-sm font-semibold">Service name<input required maxLength={100} value={serviceForm.name} onChange={(event) => setServiceForm({ ...serviceForm, name: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label>
                     <label className="block text-sm font-semibold">Description<textarea rows={3} value={serviceForm.description} onChange={(event) => setServiceForm({ ...serviceForm, description: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label>
-                    <ScheduleFields schedule={serviceForm.schedule} onChange={(schedule) => setServiceForm({ ...serviceForm, schedule })} />
+                    <ScheduleOverrideFields schedule={serviceForm.schedule} onChange={(schedule) => setServiceForm({ ...serviceForm, schedule })} inheritsLabel="organization operating hours" />
                     <div className="border-t border-slate-100 pt-4"><h3 className="text-sm font-bold">First service counter</h3><p className="mt-1 text-xs text-slate-500">A first counter is created with this service. You can add more counters below.</p></div>
                     <label className="block text-sm font-semibold">Counter name<input required maxLength={80} value={serviceForm.counterLabel} onChange={(event) => setServiceForm({ ...serviceForm, counterLabel: event.target.value })} placeholder="Counter 1" className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label>
                     <label className="block text-sm font-semibold">Counter location<input maxLength={200} value={serviceForm.counterLocation} onChange={(event) => setServiceForm({ ...serviceForm, counterLocation: event.target.value })} placeholder="Ground floor, Room 3" className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label>
@@ -409,13 +424,13 @@ function OrganizationAdminPage({ user }) {
                           <form onSubmit={(event) => { event.preventDefault(); void saveServiceDetails(service.id, serviceEditForm); }} className="grid gap-3 sm:grid-cols-2">
                             <label className="block text-sm font-semibold">Service name<input required maxLength={100} value={serviceEditForm.name} onChange={(event) => setServiceEditForm({ ...serviceEditForm, name: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal" /></label>
                             <label className="block text-sm font-semibold sm:col-span-2">Description<textarea rows={2} maxLength={1000} value={serviceEditForm.description} onChange={(event) => setServiceEditForm({ ...serviceEditForm, description: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal" /></label>
-                            <div className="sm:col-span-2"><ScheduleFields schedule={serviceEditForm.schedule} onChange={(schedule) => setServiceEditForm({ ...serviceEditForm, schedule })} /></div>
+                            <div className="sm:col-span-2"><ScheduleOverrideFields schedule={serviceEditForm.schedule} onChange={(schedule) => setServiceEditForm({ ...serviceEditForm, schedule })} inheritsLabel="organization operating hours" /></div>
                             <div className="flex gap-2 sm:col-span-2"><button type="submit" disabled={busy} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Saving…" : "Save details"}</button><button type="button" disabled={busy} onClick={() => setEditingServiceId("")} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold">Cancel</button></div>
                           </form>
                         ) : (
                           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div><p className="font-semibold">{service.name}</p><p className="mt-1 text-sm text-slate-600">{service.description || "No description added"}</p><p className="mt-1 text-xs text-slate-500">{service._count?.staffAssignments ?? 0} staff assignments</p><p className="mt-1 text-xs font-medium text-blue-700">Operating: {scheduleLabel(service.settings?.operatingSchedule)}</p></div>
-                            <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => { setEditingServiceId(service.id); setServiceEditForm({ name: service.name, description: service.description || "", schedule: service.settings?.operatingSchedule || defaultSchedule }); }} className="qe-edit-details-button">Edit schedule & details</button><button type="button" disabled={busy} onClick={() => setConfirmDeleteServiceId(confirmDeleteServiceId === service.id ? "" : service.id)} className="rounded-lg border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Delete service</button></div>
+                            <div><p className="font-semibold">{service.name}</p><p className="mt-1 text-sm text-slate-600">{service.description || "No description added"}</p><p className="mt-1 text-xs text-slate-500">{service._count?.staffAssignments ?? 0} staff assignments</p><p className="mt-1 text-xs font-medium text-blue-700">Operating: {service.settings?.operatingSchedule ? scheduleLabel(service.settings.operatingSchedule) : "Using organization hours"}</p></div>
+                            <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => { setEditingServiceId(service.id); setServiceEditForm({ name: service.name, description: service.description || "", schedule: service.settings?.operatingSchedule || null }); }} className="qe-edit-details-button">Edit schedule & details</button><button type="button" disabled={busy} onClick={() => setConfirmDeleteServiceId(confirmDeleteServiceId === service.id ? "" : service.id)} className="rounded-lg border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Delete service</button></div>
                           </div>
                         )}
                         {confirmDeleteServiceId === service.id && editingServiceId !== service.id && <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3"><p className="text-sm font-semibold text-rose-900">Delete {service.name} and its historical queue data?</p><p className="mt-1 text-xs text-rose-800">Active tokens prevent deletion. This cannot be undone.</p><div className="mt-3 flex gap-2"><button type="button" disabled={busy} onClick={() => void removeService(service)} className="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white">{busy ? "Deleting…" : "Confirm delete"}</button><button type="button" disabled={busy} onClick={() => setConfirmDeleteServiceId("")} className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">Cancel</button></div></div>}
@@ -428,9 +443,12 @@ function OrganizationAdminPage({ user }) {
 
             {path === "/admin/operations" && <CounterManager services={services} busy={busy} onCreate={async (counter) => { setBusy(true); setError(""); setNotice(""); try { await createOrganizationCounter(counter); setNotice("Counter created."); await loadPage(); return true; } catch (submitError) { setError(submitError.message || "Unable to create counter."); return false; } finally { setBusy(false); } }} onUpdate={saveCounterDetails} onDelete={removeCounter} />}
 
-            {path === "/admin/operations" && <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-lg font-bold">Today’s token log</h2><p className="mt-1 text-sm text-slate-500">Tokens issued today in your organization’s local time. Older records remain available in staff history and reports.</p></div><select value={auditFilter} onChange={(event) => setAuditFilter(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"><option value="ALL">All statuses</option>{["WAITING", "CALLED", "SERVING", "COMPLETED", "SKIPPED", "CANCELLED"].map((status) => <option key={status}>{status}</option>)}</select></div>{visibleAudit.length ? <><p className="px-4 pt-3 text-xs text-slate-500 sm:hidden">Swipe horizontally to view all token details.</p><div className="overflow-x-auto overscroll-x-contain" role="region" aria-label="Token log" tabIndex={0}><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Token</th><th className="px-5 py-3">Service</th><th className="px-5 py-3">Visitor</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Issued</th></tr></thead><tbody className="divide-y divide-slate-100">{visibleAudit.map((token) => <tr key={token.id}><td className="whitespace-nowrap px-5 py-4 font-bold text-blue-700">{token.tokenNumber}</td><td className="whitespace-nowrap px-5 py-4">{token.service?.name}</td><td className="whitespace-nowrap px-5 py-4">{token.visitor?.name || "Guest"}</td><td className="whitespace-nowrap px-5 py-4">{token.status}</td><td className="whitespace-nowrap px-5 py-4 text-xs text-slate-500">{formatStoredDateTime(token.issuedAt)}</td></tr>)}</tbody></table></div></> : <p className="p-8 text-center text-sm text-slate-500">No tokens match this filter for today.</p>}</section>}
+            {path === "/admin/operations" && <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-lg font-bold">Token history & recovery</h2><p className="mt-1 text-sm text-slate-500">Choose a month to review tokens and recover completed or skipped tokens with a recorded reason.</p></div><div className="grid gap-2 sm:grid-cols-2"><label className="text-xs font-semibold">Month<input type="month" value={auditMonth} onChange={(event) => setAuditMonth(event.target.value)} className="mt-1 block rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"/></label><label className="text-xs font-semibold">Status<select value={auditFilter} onChange={(event) => setAuditFilter(event.target.value)} className="mt-1 block rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"><option value="ALL">All statuses</option>{["WAITING", "CALLED", "SERVING", "COMPLETED", "SKIPPED", "CANCELLED"].map((status) => <option key={status}>{status}</option>)}</select></label></div></div>{visibleAudit.length ? <><p className="px-4 pt-3 text-xs text-slate-500 sm:hidden">Swipe horizontally to view all token details.</p><div className="overflow-x-auto overscroll-x-contain" role="region" aria-label="Token log" tabIndex={0}><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Token</th><th className="px-5 py-3">Service</th><th className="px-5 py-3">Visitor</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Issued</th><th className="px-5 py-3">Admin action</th></tr></thead><tbody className="divide-y divide-slate-100">{visibleAudit.map((token) => <tr key={token.id}><td className="whitespace-nowrap px-5 py-4 font-bold text-blue-700">{token.tokenNumber}</td><td className="whitespace-nowrap px-5 py-4">{token.service?.name}</td><td className="whitespace-nowrap px-5 py-4">{token.visitor?.name || "Guest"}</td><td className="whitespace-nowrap px-5 py-4">{token.status}</td><td className="whitespace-nowrap px-5 py-4 text-xs text-slate-500">{formatStoredDateTime(token.issuedAt)}</td><td className="px-5 py-3">{["COMPLETED", "SKIPPED"].includes(token.status) && (recoveringTokenId === token.id ? <form className="flex min-w-56 flex-col gap-2" onSubmit={async (event) => { event.preventDefault(); setBusy(true); setError(""); try { const result = await recoverOrganizationToken(token.id, recoveryReason); setNotice(result.message || "Token restored to the end of the queue."); setRecoveringTokenId(""); setRecoveryReason(""); await loadPage(); } catch (e) { setError(e.message || "Unable to recover token."); } finally { setBusy(false); } }}><input required minLength={3} maxLength={300} value={recoveryReason} onChange={(event) => setRecoveryReason(event.target.value)} placeholder="Reason for recovery" className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs"/><div className="flex gap-2"><button disabled={busy} className="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white">Restore to queue</button><button type="button" onClick={() => { setRecoveringTokenId(""); setRecoveryReason(""); }} className="rounded-lg border px-2.5 py-1.5 text-xs">Cancel</button></div></form> : <button type="button" onClick={() => setRecoveringTokenId(token.id)} className="rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50">Recover token</button>)}</td></tr>)}</tbody></table></div></> : <p className="p-8 text-center text-sm text-slate-500">No tokens match this filter for {auditMonth}.</p>}</section>}
 
             {path === "/admin/operations" && <div className="mt-5"><AuditLogPanel logs={auditLogs} /></div>}
+
+            {path === "/admin/reports" && <AdminReportsPage />}
+            {path === "/admin/settings" && <AdminSettingsPage />}
 
             {path === "/admin/profile" && (
               <section className="mx-auto max-w-2xl space-y-5">
@@ -449,13 +467,14 @@ function OrganizationAdminPage({ user }) {
 }
 
 function CounterManager({ services, busy, onCreate, onUpdate, onDelete }) {
-  const [form, setForm] = useState({ serviceId: "", label: "", location: "", schedule: defaultSchedule });
+  const [form, setForm] = useState({ serviceId: "", label: "", location: "", schedule: null });
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [editingCounterId, setEditingCounterId] = useState("");
   const [confirmDeleteCounterId, setConfirmDeleteCounterId] = useState("");
-  const [editForm, setEditForm] = useState({ label: "", location: "", schedule: defaultSchedule });
+  const [editForm, setEditForm] = useState({ label: "", location: "", schedule: null });
   const activeServices = services.filter((service) => service.status === "ACTIVE");
+  const selectedService = activeServices.find((service) => service.id === form.serviceId);
   const query = search.trim().toLowerCase();
   const visibleServices = services.map((service) => {
     const serviceMatches = service.name.toLowerCase().includes(query);
@@ -468,12 +487,12 @@ function CounterManager({ services, busy, onCreate, onUpdate, onDelete }) {
 
   const submit = async (event) => {
     event.preventDefault();
-    if (await onCreate(form)) setForm((previous) => ({ ...previous, label: "", location: "" }));
+    if (await onCreate(form)) setForm((previous) => ({ ...previous, label: "", location: "", schedule: null }));
   };
 
   const beginEdit = (counter, service) => {
     setEditingCounterId(counter.id);
-    setEditForm({ label: counter.label, location: counter.location || "", schedule: service.settings?.counterSchedules?.[counter.id] || service.settings?.operatingSchedule || defaultSchedule });
+    setEditForm({ label: counter.label, location: counter.location || "", schedule: service.settings?.counterSchedules?.[counter.id] || null });
   };
 
   const saveEdit = async (event) => {
@@ -488,7 +507,7 @@ function CounterManager({ services, busy, onCreate, onUpdate, onDelete }) {
         <label className="block text-sm font-semibold">Service<select required value={form.serviceId} onChange={(event) => setForm({ ...form, serviceId: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal"><option value="">Select a service</option>{activeServices.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}</select></label>
         <label className="block text-sm font-semibold">Counter name<input required maxLength={80} value={form.label} onChange={(event) => setForm({ ...form, label: event.target.value })} placeholder="e.g. Counter 2" className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label>
         <label className="block text-sm font-semibold">Counter location <span className="font-normal text-slate-500">(optional)</span><input maxLength={200} value={form.location} onChange={(event) => setForm({ ...form, location: event.target.value })} placeholder="Ground floor, Room 3" className="mt-1.5 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal" /></label>
-        <ScheduleFields schedule={form.schedule} onChange={(schedule) => setForm({ ...form, schedule })} />
+        <ScheduleOverrideFields schedule={form.schedule} onChange={(schedule) => setForm({ ...form, schedule })} inheritsLabel={`${selectedService?.name || "service"} hours`} />
         <button disabled={busy || !activeServices.length} className="rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white disabled:opacity-50">Add counter</button>
       </form>
 
@@ -499,7 +518,7 @@ function CounterManager({ services, busy, onCreate, onUpdate, onDelete }) {
           <select aria-label="Filter counters by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm"><option value="ALL">All statuses</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select>
         </div>
         <div className="mt-3 divide-y divide-slate-100">
-          {visibleServices.map((service) => <div key={service.id} className="py-3"><p className="mb-2 font-semibold">{service.name}</p>{service.visibleCounters.length ? service.visibleCounters.map((counter) => <div key={counter.id} className="rounded-lg px-3 py-2 hover:bg-slate-50">{editingCounterId === counter.id ? <form onSubmit={saveEdit} className="space-y-3"><div className="grid gap-2 sm:grid-cols-2"><label className="sr-only" htmlFor={`counter-label-${counter.id}`}>Counter name</label><input id={`counter-label-${counter.id}`} required maxLength={80} value={editForm.label} onChange={(event) => setEditForm({ ...editForm, label: event.target.value })} className="rounded-lg border border-slate-200 px-3 py-2 text-sm" /><label className="sr-only" htmlFor={`counter-location-${counter.id}`}>Counter location</label><input id={`counter-location-${counter.id}`} maxLength={200} value={editForm.location} onChange={(event) => setEditForm({ ...editForm, location: event.target.value })} placeholder="Counter location" className="rounded-lg border border-slate-200 px-3 py-2 text-sm" /></div><ScheduleFields schedule={editForm.schedule} onChange={(schedule) => setEditForm({ ...editForm, schedule })} /><div className="flex gap-2"><button disabled={busy} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white">Save</button><button type="button" disabled={busy} onClick={() => setEditingCounterId("")} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold">Cancel</button></div></form> : <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-medium text-slate-800">{counter.label}</p><p className="mt-0.5 text-xs text-slate-500">{counter.location || "Location not set"}</p><p className="mt-1 text-xs font-medium text-blue-700">Operating: {scheduleLabel(service.settings?.counterSchedules?.[counter.id] || service.settings?.operatingSchedule)}</p></div><div className="flex items-center gap-3"><button type="button" disabled={busy} onClick={() => beginEdit(counter, service)} className="qe-edit-details-button">Edit schedule & details</button><button type="button" disabled={busy} onClick={() => setConfirmDeleteCounterId(confirmDeleteCounterId === counter.id ? "" : counter.id)} className="text-xs font-semibold text-rose-700 hover:underline">Delete</button></div></div>}{confirmDeleteCounterId === counter.id && <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-3"><p className="text-xs text-rose-900">Delete {counter.label}? Active tokens must be finished or skipped first. Historical records will be kept.</p><div className="mt-2 flex gap-2"><button type="button" disabled={busy} onClick={async () => { await onDelete(counter); setConfirmDeleteCounterId(""); }} className="rounded-md bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white">Confirm delete</button><button type="button" disabled={busy} onClick={() => setConfirmDeleteCounterId("")} className="rounded-md border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold">Cancel</button></div></div>}</div>) : <p className="pl-3 text-sm text-slate-500">No matching counters.</p>}</div>)}
+          {visibleServices.map((service) => <div key={service.id} className="py-3"><p className="mb-2 font-semibold">{service.name}</p>{service.visibleCounters.length ? service.visibleCounters.map((counter) => <div key={counter.id} className="rounded-lg px-3 py-2 hover:bg-slate-50">{editingCounterId === counter.id ? <form onSubmit={saveEdit} className="space-y-3"><div className="grid gap-2 sm:grid-cols-2"><label className="sr-only" htmlFor={`counter-label-${counter.id}`}>Counter name</label><input id={`counter-label-${counter.id}`} required maxLength={80} value={editForm.label} onChange={(event) => setEditForm({ ...editForm, label: event.target.value })} className="rounded-lg border border-slate-200 px-3 py-2 text-sm" /><label className="sr-only" htmlFor={`counter-location-${counter.id}`}>Counter location</label><input id={`counter-location-${counter.id}`} maxLength={200} value={editForm.location} onChange={(event) => setEditForm({ ...editForm, location: event.target.value })} placeholder="Counter location" className="rounded-lg border border-slate-200 px-3 py-2 text-sm" /></div><ScheduleOverrideFields schedule={editForm.schedule} onChange={(schedule) => setEditForm({ ...editForm, schedule })} inheritsLabel={`${service.name} hours`} /><div className="flex gap-2"><button disabled={busy} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white">Save</button><button type="button" disabled={busy} onClick={() => setEditingCounterId("")} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold">Cancel</button></div></form> : <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-medium text-slate-800">{counter.label}</p><p className="mt-0.5 text-xs text-slate-500">{counter.location || "Location not set"}</p><p className="mt-1 text-xs font-medium text-blue-700">Operating: {service.settings?.counterSchedules?.[counter.id] ? scheduleLabel(service.settings.counterSchedules[counter.id]) : service.settings?.operatingSchedule ? "Using service hours" : "Using organization hours"}</p></div><div className="flex items-center gap-3"><button type="button" disabled={busy} onClick={() => beginEdit(counter, service)} className="qe-edit-details-button">Edit schedule & details</button><button type="button" disabled={busy} onClick={() => setConfirmDeleteCounterId(confirmDeleteCounterId === counter.id ? "" : counter.id)} className="text-xs font-semibold text-rose-700 hover:underline">Delete</button></div></div>}{confirmDeleteCounterId === counter.id && <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-3"><p className="text-xs text-rose-900">Delete {counter.label}? Active tokens must be finished or skipped first. Historical records will be kept.</p><div className="mt-2 flex gap-2"><button type="button" disabled={busy} onClick={async () => { await onDelete(counter); setConfirmDeleteCounterId(""); }} className="rounded-md bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white">Confirm delete</button><button type="button" disabled={busy} onClick={() => setConfirmDeleteCounterId("")} className="rounded-md border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold">Cancel</button></div></div>}</div>) : <p className="pl-3 text-sm text-slate-500">No matching counters.</p>}</div>)}
           {!visibleServices.length && <p className="py-10 text-center text-sm text-slate-500">No counters match your search or status filter.</p>}
         </div>
       </section>
@@ -511,7 +530,7 @@ function AuditLogPanel({ logs }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-100 p-5"><h2 className="text-lg font-bold">Today’s organization audit log</h2><p className="mt-1 text-sm text-slate-500">Administrative changes recorded today in your organization’s local time.</p></div>
-      {logs.length ? <><p className="px-4 pt-3 text-xs text-slate-500 sm:hidden">Swipe horizontally to view all audit details.</p><div className="overflow-x-auto overscroll-x-contain" role="region" aria-label="Organization audit log" tabIndex={0}><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Action</th><th className="px-5 py-3">Actor</th><th className="px-5 py-3">Record</th><th className="px-5 py-3">Time</th></tr></thead><tbody className="divide-y divide-slate-100">{logs.map((log) => <tr key={log.id}><td className="whitespace-nowrap px-5 py-4 font-semibold">{log.action.replaceAll("_", " ")}</td><td className="whitespace-nowrap px-5 py-4">{log.actorName || "System"}<div className="text-xs text-slate-500">{log.actorEmail || ""}</div></td><td className="whitespace-nowrap px-5 py-4">{log.entityType}{log.details?.name ? ` · ${log.details.name}` : ""}</td><td className="whitespace-nowrap px-5 py-4 text-xs text-slate-500">{formatStoredDateTime(log.createdAt)}</td></tr>)}</tbody></table></div></> : <p className="p-8 text-center text-sm text-slate-500">No administrative changes have been recorded today.</p>}
+      {logs.length ? <><p className="px-4 pt-3 text-xs text-slate-500 sm:hidden">Swipe horizontally to view all audit details.</p><div className="overflow-x-auto overscroll-x-contain" role="region" aria-label="Organization audit log" tabIndex={0}><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Action</th><th className="px-5 py-3">Actor</th><th className="px-5 py-3">Record & details</th><th className="px-5 py-3">Time</th></tr></thead><tbody className="divide-y divide-slate-100">{logs.map((log) => <tr key={log.id}><td className="whitespace-nowrap px-5 py-4 font-semibold">{log.action.replaceAll("_", " ")}</td><td className="whitespace-nowrap px-5 py-4">{log.actorName || "System"}<div className="text-xs text-slate-500">{log.actorEmail || ""}</div></td><td className="max-w-sm px-5 py-4">{log.entityType}{log.details?.name ? ` · ${log.details.name}` : log.details?.tokenNumber ? ` · Token ${log.details.tokenNumber}` : ""}{log.details?.reason && <div className="mt-1 whitespace-normal text-xs text-slate-500">Reason: {log.details.reason}</div>}{log.details?.previousCounter !== undefined && log.details?.counter !== undefined && log.details.previousCounter !== log.details.counter && <div className="mt-1 whitespace-normal text-xs text-slate-500">Counter moved: {log.details.previousCounter} → {log.details.counter}</div>}</td><td className="whitespace-nowrap px-5 py-4 text-xs text-slate-500">{formatStoredDateTime(log.createdAt)}</td></tr>)}</tbody></table></div></> : <p className="p-8 text-center text-sm text-slate-500">No administrative changes have been recorded today.</p>}
     </section>
   );
 }

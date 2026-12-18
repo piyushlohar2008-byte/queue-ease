@@ -69,8 +69,12 @@ export const createAdminService = async (req, res) => {
       return res.status(400).json({ success: false, message: "Counter location must be 200 characters or fewer." });
     }
     let operatingSchedule;
-    try { operatingSchedule = normalizeSchedule(schedule, { required: true }); }
+    try { operatingSchedule = normalizeSchedule(schedule); }
     catch (scheduleError) { return res.status(400).json({ success: false, message: scheduleError.message }); }
+    if (!operatingSchedule) {
+      const organization = await prisma.organization.findUnique({ where: { id: orgIdFor(req) }, select: { settings: true } });
+      if (!organization?.settings?.operatingSchedule) return res.status(409).json({ success: false, message: "Set organization operating hours first, or enable custom service hours." });
+    }
     const service = await prisma.$transaction(async (tx) => {
       const created = await tx.service.create({
         data: { organizationId: orgIdFor(req), name: name.trim(), description: description?.trim() || null, settings: { operatingSchedule, counterSchedules: {} } },
@@ -109,14 +113,19 @@ export const updateAdminService = async (req, res) => {
         const current = await prisma.service.findUnique({ where: { id: existing.id }, select: { settings: true } });
         const previousSettings = current?.settings && typeof current.settings === "object" ? current.settings : {};
         const previousSchedule = previousSettings.operatingSchedule;
-        const nextSchedule = normalizeSchedule(schedule, { required: true });
+        const nextSchedule = normalizeSchedule(schedule);
+        if (!nextSchedule) {
+          const organization = await prisma.organization.findUnique({ where: { id: orgIdFor(req) }, select: { settings: true } });
+          if (!organization?.settings?.operatingSchedule) return res.status(409).json({ success: false, message: "Set organization operating hours before switching this service to inherited hours." });
+        }
         // Counters created with the same schedule as the service inherit its hours in practice.
         // Keep those copied values in sync when service hours change, while preserving any
         // counter-specific schedule that the admin intentionally configured differently.
         const counterSchedules = { ...(previousSettings.counterSchedules || {}) };
         for (const [counterId, counterSchedule] of Object.entries(counterSchedules)) {
           if (previousSchedule && sameSchedule(counterSchedule, previousSchedule)) {
-            counterSchedules[counterId] = nextSchedule;
+            if (nextSchedule) counterSchedules[counterId] = nextSchedule;
+            else delete counterSchedules[counterId];
           }
         }
         data.settings = updateServiceSettings(previousSettings, { operatingSchedule: nextSchedule, counterSchedules });
@@ -150,17 +159,17 @@ function sameSchedule(left, right) {
 export const getAdminTokenAudit = async (req, res) => {
   try {
     const organization = await prisma.organization.findUnique({ where: { id: orgIdFor(req) }, select: { timezone: true } });
-    const today = getOrganizationDate(organization?.timezone);
+    const period = getOrganizationPeriodRange(organization?.timezone, req.query.month || null);
     const tokens = await prisma.token.findMany({
-      where: { session: { organizationId: orgIdFor(req), sessionDate: today } },
+      where: { session: { organizationId: orgIdFor(req) }, issuedAt: { gte: period.start, lt: period.end } },
       include: {
         counter: { select: { id: true, label: true } },
         session: { select: { service: { select: { id: true, name: true } } } },
         user: { select: { name: true, email: true } },
       },
-      orderBy: { issuedAt: "desc" },
+      orderBy: [{ issuedAt: "desc" }, { id: "desc" }],
     });
-    return res.json({ success: true, tokens: tokens.map((token) => ({
+    return res.json({ success: true, period: period.period, tokens: tokens.map((token) => ({
       id: token.id,
       tokenNumber: token.tokenNumber,
       status: token.status,
@@ -273,14 +282,20 @@ export const createAdminCounter = async (req, res) => {
     if (label.trim().length > 80) return res.status(400).json({ success: false, message: "Counter label is too long." });
     if (location !== undefined && (typeof location !== "string" || location.length > 200)) return res.status(400).json({ success: false, message: "Counter location must be 200 characters or fewer." });
     let counterSchedule;
-    try { counterSchedule = normalizeSchedule(schedule, { required: true }); }
+    try { counterSchedule = normalizeSchedule(schedule); }
     catch (scheduleError) { return res.status(400).json({ success: false, message: scheduleError.message }); }
     const service = await prisma.service.findFirst({ where: { id: serviceId, organizationId: orgIdFor(req), status: "ACTIVE" }, select: { id: true, settings: true } });
     if (!service) return res.status(404).json({ success: false, message: "Active service not found in your organization." });
+    if (!counterSchedule && !service.settings?.operatingSchedule) {
+      const organization = await prisma.organization.findUnique({ where: { id: orgIdFor(req) }, select: { settings: true } });
+      if (!organization?.settings?.operatingSchedule) return res.status(409).json({ success: false, message: "Set organization or service hours first, or enable custom counter hours." });
+    }
     const counter = await prisma.$transaction(async (tx) => {
       const created = await tx.counter.create({ data: { organizationId: orgIdFor(req), serviceId, label: label.trim(), location: location?.trim() || null } });
-      const counterSchedules = { ...(service.settings?.counterSchedules || {}), [created.id]: counterSchedule };
-      await tx.service.update({ where: { id: service.id }, data: { settings: updateServiceSettings(service.settings, { counterSchedules }) } });
+      if (counterSchedule) {
+        const counterSchedules = { ...(service.settings?.counterSchedules || {}), [created.id]: counterSchedule };
+        await tx.service.update({ where: { id: service.id }, data: { settings: updateServiceSettings(service.settings, { counterSchedules }) } });
+      }
       return created;
     });
     await writeAuditLog({ actor: req.user, organizationId: orgIdFor(req), action: "COUNTER_CREATED", entityType: "COUNTER", entityId: counter.id, details: { label: counter.label, location: counter.location, serviceId } });
@@ -307,15 +322,22 @@ export const updateAdminCounter = async (req, res) => {
       data.location = typeof location === "string" ? location.trim() || null : null;
     }
     let counterSchedule;
+    let hasScheduleChange = false;
     if (schedule !== undefined) {
-      try { counterSchedule = normalizeSchedule(schedule, { required: true }); }
+      try { counterSchedule = normalizeSchedule(schedule); hasScheduleChange = true; }
       catch (scheduleError) { return res.status(400).json({ success: false, message: scheduleError.message }); }
+    }
+    if (hasScheduleChange && !counterSchedule && !counter.service.settings?.operatingSchedule) {
+      const organization = await prisma.organization.findUnique({ where: { id: orgIdFor(req) }, select: { settings: true } });
+      if (!organization?.settings?.operatingSchedule) return res.status(409).json({ success: false, message: "Set organization or service hours before switching this counter to inherited hours." });
     }
     const updated = await prisma.$transaction(async (tx) => {
       if (counterSchedule) data.status = "ACTIVE";
       const next = await tx.counter.update({ where: { id: counter.id }, data });
-      if (counterSchedule) {
-        const counterSchedules = { ...(counter.service.settings?.counterSchedules || {}), [counter.id]: counterSchedule };
+      if (hasScheduleChange) {
+        const counterSchedules = { ...(counter.service.settings?.counterSchedules || {}) };
+        if (counterSchedule) counterSchedules[counter.id] = counterSchedule;
+        else delete counterSchedules[counter.id];
         await tx.service.update({ where: { id: counter.serviceId }, data: { settings: updateServiceSettings(counter.service.settings, { counterSchedules }) } });
       }
       return next;

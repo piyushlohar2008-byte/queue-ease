@@ -34,42 +34,50 @@ model Organization {
   phone              String?
   status             OrganizationStatus @default(PENDING)
   timezone           String             @default("Asia/Kolkata")
+  settings           Json?
 
-  mainOrganization MainOrganization? @relation(fields: [mainOrganizationId], references: [id], onDelete: Restrict)
-  counters         Counter[]
-  queueSessions    QueueSession[]
-  services         Service[]
-  users            User[]
-  adminAssignments OrganizationAdminAssignment[]
+  mainOrganization  MainOrganization?             @relation(fields: [mainOrganizationId], references: [id], onDelete: Restrict)
+  counters          Counter[]
+  queueSessions     QueueSession[]
+  services          Service[]
+  users             User[]
+  adminAssignments  OrganizationAdminAssignment[]
+  shifts            StaffShift[]
+  handovers         StaffHandover[]
+  operationalAlerts OperationalAlert[]
 
   @@index([mainOrganizationId])
   @@index([sector, status])
 }
 
 model User {
-  id             String     @id @default(uuid())
+  id             String            @id @default(uuid())
   organizationId String?
   name           String
-  email          String     @unique
+  email          String            @unique
   mobile         String?
   passwordHash   String
-  role           UserRole   @default(VISITOR)
-  status         UserStatus @default(ACTIVE)
+  role           UserRole          @default(VISITOR)
+  status         UserStatus        @default(ACTIVE)
   availability   StaffAvailability @default(OFFLINE)
-  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime   @updatedAt @db.Timestamptz(3)
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
 
-  organization        Organization?        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  staffAssignments    StaffService[]
-  tokens              Token[]
-  actedEvents         QueueEvent[]         @relation("EventActor")
-  authSessions        Session[]
-  passwordResetTokens PasswordResetToken[]
-  notifications       Notification[]
-  pushDevices         PushDevice[]
+  organization             Organization?                 @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  staffAssignments         StaffService[]
+  tokens                   Token[]
+  actedEvents              QueueEvent[]                  @relation("EventActor")
+  authSessions             Session[]
+  passwordResetTokens      PasswordResetToken[]
+  notifications            Notification[]
+  pushDevices              PushDevice[]
   receivedAdminAssignments OrganizationAdminAssignment[] @relation("AdminAssignee")
-  createdAdminAssignments OrganizationAdminAssignment[] @relation("AdminAssignmentActor")
-  platformAdminCredential PlatformAdminCredential?
+  createdAdminAssignments  OrganizationAdminAssignment[] @relation("AdminAssignmentActor")
+  platformAdminCredential  PlatformAdminCredential?
+  assignedTokens           Token[]                       @relation("TokenAssignedStaff")
+  shifts                   StaffShift[]
+  handoversSent            StaffHandover[]               @relation("HandoverFromStaff")
+  handoversReceived        StaffHandover[]               @relation("HandoverToStaff")
 
   @@index([organizationId, role, status])
 }
@@ -85,10 +93,13 @@ model Service {
   createdAt            DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime      @updatedAt @db.Timestamptz(3)
 
-  counters         Counter[]
-  queueSessions    QueueSession[]
-  organization     Organization   @relation(fields: [organizationId], references: [id])
-  staffAssignments StaffService[]
+  counters          Counter[]
+  queueSessions     QueueSession[]
+  organization      Organization       @relation(fields: [organizationId], references: [id])
+  staffAssignments  StaffService[]
+  shifts            StaffShift[]
+  handovers         StaffHandover[]
+  operationalAlerts OperationalAlert[]
 
   @@unique([organizationId, name])
   @@index([organizationId, status])
@@ -105,8 +116,8 @@ model StaffService {
   service Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   staff   User     @relation(fields: [staffId], references: [id], onDelete: Cascade)
 
-  @@index([serviceId, counterId])
   @@unique([staffId])
+  @@index([serviceId, counterId])
 }
 
 model Counter {
@@ -119,10 +130,12 @@ model Counter {
   createdAt      DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
 
-  organization  Organization   @relation(fields: [organizationId], references: [id])
-  service       Service        @relation(fields: [serviceId], references: [id])
+  organization  Organization    @relation(fields: [organizationId], references: [id])
+  service       Service         @relation(fields: [serviceId], references: [id])
   staffServices StaffService[]
   tokens        Token[]
+  shifts        StaffShift[]
+  handovers     StaffHandover[]
 
   @@unique([serviceId, label])
   @@index([organizationId, status])
@@ -147,33 +160,40 @@ model QueueSession {
 }
 
 model Token {
-  id          String      @id @default(uuid())
-  sessionId   String
-  counterId   String?
-  userId      String?
-  tokenNumber String
-  status      TokenStatus @default(WAITING)
-  issuedAt    DateTime    @default(now()) @db.Timestamptz(3)
-  calledAt    DateTime?   @db.Timestamptz(3)
-  arrivalDeadline DateTime? @db.Timestamptz(3)
-  skipReason  String?
-  servingAt   DateTime?   @db.Timestamptz(3)
-  completedAt DateTime?   @db.Timestamptz(3)
-  skippedAt   DateTime?   @db.Timestamptz(3)
-  cancelledAt DateTime?   @db.Timestamptz(3)
-  updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
+  id              String      @id @default(uuid())
+  sessionId       String
+  counterId       String?
+  userId          String?
+  tokenNumber     String
+  status          TokenStatus @default(WAITING)
+  issuedAt        DateTime    @default(now()) @db.Timestamptz(3)
+  queueOrderAt    DateTime    @default(now()) @db.Timestamptz(3)
+  calledAt        DateTime?   @db.Timestamptz(3)
+  arrivalDeadline DateTime?   @db.Timestamptz(3)
+  skipReason      String?
+  servingAt       DateTime?   @db.Timestamptz(3)
+  completedAt     DateTime?   @db.Timestamptz(3)
+  skippedAt       DateTime?   @db.Timestamptz(3)
+  cancelledAt     DateTime?   @db.Timestamptz(3)
+  requeuedAt      DateTime?   @db.Timestamptz(3)
+  assignedStaffId String?
+  updatedAt       DateTime    @updatedAt @db.Timestamptz(3)
 
   session       QueueSession   @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   counter       Counter?       @relation(fields: [counterId], references: [id], onDelete: SetNull)
   user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
   events        QueueEvent[]
   notifications Notification[]
+  assignedStaff User?          @relation("TokenAssignedStaff", fields: [assignedStaffId], references: [id], onDelete: SetNull)
 
   @@unique([sessionId, tokenNumber])
   @@index([sessionId, status, issuedAt])
   @@index([userId, issuedAt])
   @@index([counterId, status, issuedAt])
   @@index([status, arrivalDeadline])
+  @@index([assignedStaffId, status])
+  @@index([sessionId, requeuedAt, issuedAt])
+  @@index([sessionId, queueOrderAt, id])
 }
 
 model QueueEvent {
@@ -239,12 +259,12 @@ model Notification {
 }
 
 model PushDevice {
-  id         String   @id @default(uuid())
-  userId     String
-  token      String   @unique
-  platform   String   @default("ANDROID")
-  createdAt  DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  platform  String   @default("ANDROID")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -252,16 +272,16 @@ model PushDevice {
 }
 
 model OrganizationAdminAssignment {
-  id             String                 @id @default(uuid())
-  organizationId String
-  adminUserId    String?
-  assignedById   String?
-  adminName      String
-  adminEmail     String
-  assignedByName String
+  id              String                @id @default(uuid())
+  organizationId  String
+  adminUserId     String?
+  assignedById    String?
+  adminName       String
+  adminEmail      String
+  assignedByName  String
   assignedByEmail String
-  action         AdminAssignmentAction
-  createdAt      DateTime               @default(now()) @db.Timestamptz(3)
+  action          AdminAssignmentAction
+  createdAt       DateTime              @default(now()) @db.Timestamptz(3)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   adminUser    User?        @relation("AdminAssignee", fields: [adminUserId], references: [id], onDelete: SetNull)
@@ -281,7 +301,7 @@ model PlatformAdminCredential {
   createdAt          DateTime @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime @updatedAt @db.Timestamptz(3)
 
-  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user          User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
   accessTickets PlatformAccessTicket[]
 }
 
@@ -346,6 +366,72 @@ model RealtimeMessage {
   @@map("RealtimeMessage")
 }
 
+model StaffShift {
+  id             String           @id @default(uuid())
+  staffId        String
+  organizationId String
+  serviceId      String
+  counterId      String?
+  status         StaffShiftStatus @default(ACTIVE)
+  startedAt      DateTime         @default(now()) @db.Timestamptz(3)
+  endedAt        DateTime?        @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+
+  staff        User            @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service         @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  counter      Counter?        @relation(fields: [counterId], references: [id], onDelete: SetNull)
+  handovers    StaffHandover[]
+
+  @@index([staffId, status, startedAt])
+  @@index([organizationId, serviceId, status])
+}
+
+model StaffHandover {
+  id             String         @id @default(uuid())
+  organizationId String
+  shiftId        String?
+  fromStaffId    String?
+  toStaffId      String
+  serviceId      String
+  counterId      String?
+  reason         String
+  status         HandoverStatus @default(COMPLETED)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  shift        StaffShift?  @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  fromStaff    User?        @relation("HandoverFromStaff", fields: [fromStaffId], references: [id], onDelete: SetNull)
+  toStaff      User         @relation("HandoverToStaff", fields: [toStaffId], references: [id], onDelete: Cascade)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  counter      Counter?     @relation(fields: [counterId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([fromStaffId, createdAt])
+  @@index([toStaffId, createdAt])
+}
+
+model OperationalAlert {
+  id              String                 @id @default(uuid())
+  organizationId  String
+  serviceId       String?
+  alertKey        String
+  type            String
+  message         String
+  status          OperationalAlertStatus @default(OPEN)
+  firstSeenAt     DateTime               @default(now()) @db.Timestamptz(3)
+  lastSeenAt      DateTime               @default(now()) @db.Timestamptz(3)
+  lastNotifiedAt  DateTime?              @db.Timestamptz(3)
+  resolvedAt      DateTime?              @db.Timestamptz(3)
+  occurrenceCount Int                    @default(1)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  service      Service?     @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, alertKey])
+  @@index([organizationId, status, lastSeenAt])
+}
+
 enum OrganizationStatus {
   PENDING
   ACTIVE
@@ -406,6 +492,26 @@ enum QueueEventType {
   SESSION_OPENED
   SESSION_CLOSED
   TOKEN_CANCELLED
+  TOKEN_REOPENED
+  TOKEN_REQUEUED
+  STAFF_HANDOVER
+}
+
+enum StaffShiftStatus {
+  ACTIVE
+  HANDED_OVER
+  ENDED
+}
+
+enum HandoverStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum OperationalAlertStatus {
+  OPEN
+  RESOLVED
 }
 
 enum AdminAssignmentAction {

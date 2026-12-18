@@ -50,6 +50,7 @@ export const createToken = async (req, res) => {
             id: true,
             name: true,
             timezone: true,
+            settings: true,
           },
         },
       },
@@ -68,7 +69,7 @@ export const createToken = async (req, res) => {
     });
     const activeCounters = counterLoad.counters;
     if (!activeCounters.length) {
-      const serviceSchedule = getScheduleStatus(getEffectiveSchedule(service.settings), service.organization.timezone);
+      const serviceSchedule = getScheduleStatus(getEffectiveSchedule(service.settings) || service.organization.settings?.operatingSchedule, service.organization.timezone);
       return res.status(409).json({
         code: serviceSchedule.open ? "NO_ACTIVE_COUNTERS" : serviceSchedule.code,
         message: serviceSchedule.open
@@ -77,7 +78,7 @@ export const createToken = async (req, res) => {
       });
     }
     const viableCounters = activeCounters.filter((counter) => {
-      const scheduleStatus = getScheduleStatus(getEffectiveSchedule(service.settings, counter.id), service.organization.timezone);
+      const scheduleStatus = getScheduleStatus(getEffectiveSchedule(service.settings, counter.id) || service.organization.settings?.operatingSchedule, service.organization.timezone);
       return scheduleStatus.open;
     });
     const assignedCounterId = counterId || viableCounters.sort((first, second) => first.activeTokens - second.activeTokens || first.label.localeCompare(second.label))[0]?.id || null;
@@ -85,17 +86,17 @@ export const createToken = async (req, res) => {
       return res.status(400).json({ message: "Choose an active counter for the selected service." });
     }
     if (!assignedCounterId && activeCounters.length) {
-      const openCounterSchedule = activeCounters.some((counter) => getScheduleStatus(getEffectiveSchedule(service.settings, counter.id), service.organization.timezone).open);
+      const openCounterSchedule = activeCounters.some((counter) => getScheduleStatus(getEffectiveSchedule(service.settings, counter.id) || service.organization.settings?.operatingSchedule, service.organization.timezone).open);
       const serviceSchedule = openCounterSchedule
         ? { open: true }
-        : getScheduleStatus(getEffectiveSchedule(service.settings, activeCounters[0].id), service.organization.timezone);
+        : getScheduleStatus(getEffectiveSchedule(service.settings, activeCounters[0].id) || service.organization.settings?.operatingSchedule, service.organization.timezone);
       return res.status(409).json({
         code: serviceSchedule.open ? "CLOSED_HOURS" : serviceSchedule.code,
         message: scheduleClosedMessage(serviceSchedule),
       });
     }
     if (assignedCounterId) {
-      const scheduleStatus = getScheduleStatus(getEffectiveSchedule(service.settings, assignedCounterId), service.organization.timezone);
+      const scheduleStatus = getScheduleStatus(getEffectiveSchedule(service.settings, assignedCounterId) || service.organization.settings?.operatingSchedule, service.organization.timezone);
       if (!scheduleStatus.open) {
         return res.status(409).json({ code: scheduleStatus.code, message: scheduleClosedMessage(scheduleStatus) });
       }
@@ -171,6 +172,7 @@ export const createToken = async (req, res) => {
                 },
               });
 
+            const issuedAt = new Date();
             const token = await tx.token.create({
               data: {
                 sessionId: session.id,
@@ -180,7 +182,8 @@ export const createToken = async (req, res) => {
                   updatedSession.tokenSequence
                 ),
                 status: "WAITING",
-                issuedAt: new Date(),
+                issuedAt,
+                queueOrderAt: issuedAt,
                 updatedAt: new Date(),
               },
             });
@@ -291,13 +294,15 @@ export const getMyTokens = async (req, res) => {
             service: true,
 
             tokens: {
-              orderBy: [{ issuedAt: "asc" }, { id: "asc" }],
+              orderBy: [{ queueOrderAt: "asc" }, { id: "asc" }],
 
               select: {
                 id: true,
                 counterId: true,
                 status: true,
                 issuedAt: true,
+                requeuedAt: true,
+                queueOrderAt: true,
                 servingAt: true,
                 arrivalDeadline: true,
                 completedAt: true,

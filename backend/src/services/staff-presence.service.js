@@ -8,13 +8,13 @@ export async function enforceScheduledStaffAvailability() {
   const staff = await prisma.user.findMany({
     where: { role: "STAFF", status: "ACTIVE", availability: "ONLINE" },
     include: {
-      organization: { select: { id: true, timezone: true } },
+      organization: { select: { id: true, timezone: true, settings: true } },
       staffAssignments: { include: { service: { select: { id: true, settings: true } } } },
     },
   });
   const expired = staff.filter((member) => {
     const assignment = member.staffAssignments[0];
-    return assignment && !getOperatingHoursStatus(getEffectiveSchedule(assignment.service.settings, assignment.counterId), member.organization?.timezone).open;
+    return assignment && !getOperatingHoursStatus(getEffectiveSchedule(assignment.service.settings, assignment.counterId) || member.organization?.settings?.operatingSchedule, member.organization?.timezone).open;
   });
   const expiredIds = expired.map((member) => member.id);
   if (!expiredIds.length) return;

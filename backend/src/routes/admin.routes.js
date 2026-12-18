@@ -12,6 +12,7 @@ import {
   deleteAdminCounter,
 } from "../controllers/admin.controller.js";
 import { authenticateToken, authorizeRoles } from "../middleware/auth.middleware.js";
+import { getAdminSettings, updateAdminSettings, getAdminReports, recoverAdminToken, getAdminOperationalAlerts } from "../controllers/operations.controller.js";
 
 const router = Router();
 router.use(authenticateToken, authorizeRoles("ORGANIZATION_ADMIN"));
@@ -25,5 +26,10 @@ router.patch("/counters/:counterId", updateAdminCounter);
 router.delete("/counters/:counterId", deleteAdminCounter);
 router.get("/tokens", getAdminTokenAudit);
 router.get("/audit-log", getAdminAuditLogs);
+router.get("/settings", getAdminSettings);
+router.patch("/settings", updateAdminSettings);
+router.get("/reports", getAdminReports);
+router.post("/tokens/:tokenId/recover", recoverAdminToken);
+router.get("/operational-alerts", getAdminOperationalAlerts);
 
 export default router;
