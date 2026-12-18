@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test",
+    "predev": "prisma migrate deploy",
     "dev": "nodemon src/server.js",
     "prestart": "prisma migrate deploy",
     "start": "node src/server.js",
