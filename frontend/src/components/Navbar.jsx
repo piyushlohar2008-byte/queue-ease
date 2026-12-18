@@ -76,6 +76,11 @@ const roleNavigation = {
       mobileLabel: "Queue dashboard",
       icon: "dashboard",
     },
+    {
+      to: "/visitor-history",
+      label: "History",
+      icon: "list",
+    },
   ],
 
 
@@ -151,6 +156,7 @@ const desktopRoleNavigation = {
   visitor: [
     { label: "Tokens", to: "/my-tokens", icon: "list" },
     { label: "Queue dashboard", to: "/queue-dashboard", icon: "dashboard" },
+    { label: "History", to: "/visitor-history", icon: "list" },
   ],
   staff: [
     { label: "Queue operations", to: "/staff", icon: "home" },

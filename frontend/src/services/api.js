@@ -149,6 +149,14 @@ export async function getMyTokens() {
   return data.tokens ?? data;
 }
 
+export async function getMyTokenHistory(month, timezone) {
+  const params = new URLSearchParams();
+  if (month) params.set("month", month);
+  if (timezone) params.set("timezone", timezone);
+  const query = params.toString();
+  return apiRequest(`/tokens/my/history${query ? `?${query}` : ""}`);
+}
+
 // ============================================================
 // CANCEL TOKEN
 // ============================================================

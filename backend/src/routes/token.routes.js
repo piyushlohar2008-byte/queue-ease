@@ -3,6 +3,7 @@ import express from "express";
 import {
   createToken,
   getMyTokens,
+  getMyTokenHistory,
   cancelToken,
 } from "../controllers/token.controller.js";
 
@@ -36,6 +37,13 @@ router.post(
 
 
 // Get authenticated visitor's tokens
+router.get(
+  "/my/history",
+  authenticateToken,
+  authorizeRoles("VISITOR"),
+  getMyTokenHistory
+);
+
 router.get(
   "/my",
   authenticateToken,

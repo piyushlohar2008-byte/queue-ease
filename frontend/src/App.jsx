@@ -12,6 +12,7 @@ import {
 
 const VisitorPage = lazy(() => import("./pages/VisitorPage"));
 const MyTokensPage = lazy(() => import("./pages/MyTokensPage"));
+const VisitorHistoryPage = lazy(() => import("./pages/VisitorHistoryPage"));
 const StaffPage = lazy(() => import("./pages/StaffPage"));
 const OrganizationAdminPage = lazy(() => import("./pages/OrganizationAdminPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
@@ -372,6 +373,15 @@ function App() {
               allowedRoles={["visitor"]}
             >
               <MyTokensPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/visitor-history"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["visitor"]}>
+              <VisitorHistoryPage />
             </ProtectedRoute>
           }
         />

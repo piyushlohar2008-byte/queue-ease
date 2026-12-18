@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import prisma from "../config/prisma.js";
-import { getOrganizationDate } from "../services/date.service.js";
+import { getOrganizationDate, getOrganizationPeriodRange } from "../services/date.service.js";
+import { DEFAULT_TIME_ZONE } from "../config/timezone.js";
 import { compareQueueOrder, DEFAULT_COUNTER_HANDLING_MINUTES, getAdaptiveHandlingMinutes, getHandlingAverages, estimateQueueWaitMinutes } from "../services/queue-estimate.service.js";
 import { publishQueueUpdate } from "../services/queue-update.service.js";
 import { getCounterLoadSnapshot } from "../services/counter-load.service.js";
@@ -441,6 +442,94 @@ export const getMyTokens = async (req, res) => {
       message:
         "Unable to retrieve your tokens.",
     });
+  }
+};
+
+// GET /api/tokens/my/history?month=YYYY-MM&timezone=...
+export const getMyTokenHistory = async (req, res) => {
+  try {
+    const timezone = typeof req.query.timezone === "string" && req.query.timezone.trim()
+      ? req.query.timezone.trim()
+      : DEFAULT_TIME_ZONE;
+    let periodRange;
+    try {
+      periodRange = getOrganizationPeriodRange(timezone, req.query.month || null);
+    } catch {
+      return res.status(400).json({ success: false, message: "Choose a valid history month and time zone." });
+    }
+
+    const [tokens, allTokenDates] = await Promise.all([
+      prisma.token.findMany({
+        where: {
+          userId: req.user.id,
+          issuedAt: { gte: periodRange.start, lt: periodRange.end },
+        },
+        include: {
+          counter: { select: { id: true, label: true, location: true } },
+          session: {
+            select: {
+              organization: { select: { name: true } },
+              service: { select: { name: true } },
+            },
+          },
+        },
+        orderBy: [{ issuedAt: "desc" }, { id: "desc" }],
+      }),
+      prisma.token.findMany({
+        where: { userId: req.user.id },
+        select: { issuedAt: true },
+        orderBy: { issuedAt: "desc" },
+      }),
+    ]);
+
+    const monthFormatter = new Intl.DateTimeFormat("en-CA", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+    });
+    const monthForDate = (date) => {
+      const parts = Object.fromEntries(monthFormatter.formatToParts(date).map(({ type, value }) => [type, value]));
+      return `${parts.year}-${parts.month}`;
+    };
+    const availableMonths = [...new Set([
+      monthForDate(new Date()),
+      ...allTokenDates.map(({ issuedAt }) => monthForDate(issuedAt)),
+    ])].sort((first, second) => second.localeCompare(first));
+
+    const history = tokens.map((token) => ({
+      id: token.id,
+      tokenNumber: `DQ-${String(token.tokenNumber).padStart(4, "0")}`,
+      organizationName: token.session.organization.name,
+      serviceName: token.session.service.name,
+      counter: token.counter,
+      status: token.status.charAt(0) + token.status.slice(1).toLowerCase(),
+      createdAt: token.issuedAt,
+      calledAt: token.calledAt,
+      arrivalDeadline: token.arrivalDeadline,
+      servingAt: token.servingAt,
+      completedAt: token.completedAt,
+      skippedAt: token.skippedAt,
+      cancelledAt: token.cancelledAt,
+      skipReason: token.skipReason,
+    }));
+
+    return res.status(200).json({
+      success: true,
+      period: periodRange.period,
+      timezone,
+      availableMonths,
+      metrics: {
+        total: history.length,
+        completed: history.filter((token) => token.status === "Completed").length,
+        skipped: history.filter((token) => token.status === "Skipped").length,
+        cancelled: history.filter((token) => token.status === "Cancelled").length,
+        active: history.filter((token) => ["Waiting", "Called", "Serving"].includes(token.status)).length,
+      },
+      history,
+    });
+  } catch (error) {
+    console.error("Get visitor token history error:", error);
+    return res.status(500).json({ success: false, message: "Unable to retrieve your token history." });
   }
 };
 

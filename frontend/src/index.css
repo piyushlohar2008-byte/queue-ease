@@ -42,6 +42,33 @@ textarea,
 .mobile-safe-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
+.qe-inquiry-header {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.qe-inquiry-main {
+  padding-bottom: max(3rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 639px) {
+  .qe-inquiry-header > div {
+    padding-left: max(1.25rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1.25rem, env(safe-area-inset-right, 0px));
+  }
+
+  .qe-inquiry-main {
+    padding-left: max(1rem, env(safe-area-inset-left, 0px));
+    padding-right: max(1rem, env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (max-width: 1199px) {
+  .qe-inquiry-header {
+    padding-top: max(24px, env(safe-area-inset-top, 0px));
+  }
+}
+
 .qe-auth-brand-row {
   display: flex;
   align-items: center;
