@@ -1,7 +1,7 @@
 import prisma from "../config/prisma.js";
 import { getOrganizationDate } from "../services/date.service.js";
 import { writeAuditLog } from "../services/audit.service.js";
-import { createNotification } from "../services/notification.service.js";
+import { notifyOrganizationAdmins } from "../services/notification.service.js";
 import { publishQueueUpdate } from "../services/queue-update.service.js";
 
 async function getStaffAssignment(staffId, organizationId) {
@@ -64,11 +64,12 @@ export async function handoverStaffShift(req, res) {
       return { handover };
     }, { isolationLevel: "Serializable" });
     try {
-      const admins = await prisma.user.findMany({ where: { organizationId, role: "ORGANIZATION_ADMIN", status: "ACTIVE" }, select: { id: true } });
-      await Promise.allSettled([
-        createNotification({ userId: receiver.id, type: "STAFF_HANDOVER", title: "A queue was handed to you", message: `${req.user.name} handed you the ${assignment.counter?.label || "designated"} counter queue for ${assignment.service.name}. Your own queue remains available. Reason: ${reason}` }),
-        ...admins.map(({ id }) => createNotification({ userId: id, type: "STAFF_HANDOVER", title: "Staff shift handed over", message: `${req.user.name} handed ${assignment.service.name} to ${receiver.name}. Reason: ${reason}` })),
-      ]);
+      await notifyOrganizationAdmins({
+        organizationId,
+        type: "STAFF_HANDOVER",
+        title: "Staff shift handed over",
+        message: `${req.user.name} handed ${assignment.service.name} to ${receiver.name} at ${assignment.counter?.label || "the designated counter"}. Reason: ${reason}`,
+      });
       const session = await prisma.queueSession.findFirst({ where: { organizationId, serviceId: assignment.serviceId, sessionDate: today, status: "OPEN" }, select: { id: true } });
       if (session) await publishQueueUpdate(session.id, { reason: "STAFF_HANDOVER", fromStaffId: req.user.id, toStaffId: receiver.id });
     } catch (notificationOrBroadcastError) {

@@ -9,6 +9,7 @@ import { compareQueueOrder, DEFAULT_COUNTER_HANDLING_MINUTES, getAdaptiveHandlin
 
 import {
   createNotification,
+  notifyOrganizationAdmins,
 } from "../services/notification.service.js";
 import { getStaffQueueScopes, getStaffTokenScope } from "../services/staff-queue-scope.service.js";
 
@@ -478,7 +479,7 @@ export const updateStaffAvailability = async (req, res) => {
 
     const assignment = await prisma.staffService.findFirst({
       where: { staffId: req.user.id, service: { organizationId: req.user.organizationId, status: "ACTIVE" } },
-      include: { service: { select: { id: true } }, counter: { select: { id: true } } },
+      include: { service: { select: { id: true, name: true } }, counter: { select: { id: true, label: true } } },
     });
     const organization = await prisma.organization.findUnique({ where: { id: req.user.organizationId }, select: { timezone: true } });
     if (!assignment) return res.status(403).json({ success: false, message: "You are not assigned to an active service." });
@@ -534,7 +535,12 @@ export const updateStaffAvailability = async (req, res) => {
         await tx.staffShift.updateMany({ where: { staffId: req.user.id, status: "ACTIVE" }, data: { status: "ENDED", endedAt: new Date() } });
       }
     }, { isolationLevel: "Serializable" });
-    await Promise.allSettled(returnedQueues.map((handover) => createNotification({ userId: handover.toStaffId, type: "STAFF_HANDOVER", title: "Handed-over queue returned", message: `${req.user.name} is back online. The ${assignment.counter?.label || "handed-over"} queue has returned to them and is no longer in your queue list.` })));
+    await Promise.allSettled(returnedQueues.map(() => notifyOrganizationAdmins({
+      organizationId: req.user.organizationId,
+      type: "STAFF_HANDOVER",
+      title: "Handed-over queue returned",
+      message: `${req.user.name} is back online. The ${assignment.counter?.label || "handed-over"} queue for ${assignment.service.name} has returned to them.`,
+    })));
     await writeAuditLog({ actor: req.user, organizationId: req.user.organizationId, action: `STAFF_WENT_${availability}`, entityType: "STAFF", entityId: req.user.id });
 
     // Broadcast availability change to connected visitors/staff.

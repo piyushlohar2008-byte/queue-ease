@@ -60,6 +60,22 @@ export async function createNotification({
   return notification;
 }
 
+export async function notifyOrganizationAdmins({ organizationId, type, title, message }) {
+  if (!organizationId) return [];
+
+  const admins = await prisma.user.findMany({
+    where: { organizationId, role: "ORGANIZATION_ADMIN", status: "ACTIVE" },
+    select: { id: true },
+  });
+
+  return Promise.allSettled(admins.map(({ id }) => createNotification({
+    userId: id,
+    type,
+    title,
+    message,
+  })));
+}
+
 setInterval(() => {
   void cleanupExpiredNotifications();
 }, 60 * 60 * 1000);

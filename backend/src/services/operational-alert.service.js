@@ -1,6 +1,6 @@
 import prisma from "../config/prisma.js";
 import { getOrganizationDate } from "./date.service.js";
-import { createNotification } from "./notification.service.js";
+import { notifyOrganizationAdmins } from "./notification.service.js";
 import { DEFAULT_COUNTER_HANDLING_MINUTES, getHandlingAverages } from "./queue-estimate.service.js";
 
 let evaluating = false;
@@ -23,23 +23,12 @@ async function raiseOrRefreshAlert({ organization, service, key, type, message, 
   });
   if (!claimed.count) return;
 
-  const recipients = await prisma.user.findMany({
-    where: {
-      organizationId: organization.id,
-      status: "ACTIVE",
-      OR: [
-        { role: "ORGANIZATION_ADMIN" },
-        { role: "STAFF", staffAssignments: { some: { serviceId: service.id } } },
-      ],
-    },
-    select: { id: true },
-  });
-  await Promise.allSettled(recipients.map(({ id }) => createNotification({
-    userId: id,
+  await notifyOrganizationAdmins({
+    organizationId: organization.id,
     type: "SERVICE_ALERT",
     title: type === "STAFF_COVERAGE" ? "Service needs staff coverage" : "Queue wait is above target",
     message: `${service.name}: ${message}`,
-  })));
+  });
 }
 
 export async function evaluateOperationalAlerts() {
