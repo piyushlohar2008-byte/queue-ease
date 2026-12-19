@@ -12,6 +12,7 @@ import {
   updateMyStaffAvailability,
   getStaffHandoverOptions,
   handoverStaffShift,
+  respondToStaffHandover,
 } from "../services/api";
 import { downloadStaffHistoryExcel, downloadStaffHistoryPdf } from "../services/staff-report-export";
 import useQueueRealtime from "../hooks/useQueueRealtime";
@@ -35,6 +36,8 @@ function StaffPage({ user }) {
   const [handoverTarget, setHandoverTarget] = useState("");
   const [handoverReason, setHandoverReason] = useState("");
   const [handoverBusy, setHandoverBusy] = useState(false);
+  const [handoverResponseBusy, setHandoverResponseBusy] = useState(false);
+  const [handoverResponseError, setHandoverResponseError] = useState("");
   const [selectedQueueId, setSelectedQueueId] = useState("");
 
   const loadQueue = async (showRefreshing = false) => {
@@ -82,6 +85,7 @@ function StaffPage({ user }) {
   const nextWaitingToken = waitingTokens[0] ?? null;
   const nextToken = acceptedTokens[0] ?? nextWaitingToken;
   const availability = queue?.availability || "OFFLINE";
+  const pendingHandover = queue?.pendingHandovers?.[0] || null;
 
   const queueStats = useMemo(() => {
     return {
@@ -244,13 +248,29 @@ function StaffPage({ user }) {
       const result = await handoverStaffShift(handoverTarget, handoverReason);
       setHandoverOpen(false); setHandoverReason("");
       await loadQueue(true);
-      setActionError(result.message || "Shift handed over successfully.");
+      setActionError(result.message || "Handover request sent.");
     } catch (err) { setActionError(err.message || "Unable to hand over this shift."); }
     finally { setHandoverBusy(false); }
   };
 
-  if (location.pathname.endsWith("/history")) return <StaffHistoryPage />;
-  if (location.pathname.endsWith("/profile")) return <StaffProfilePage user={user} />;
+  const respondToHandover = async (decision) => {
+    if (!pendingHandover || handoverResponseBusy) return;
+    setHandoverResponseBusy(true);
+    setHandoverResponseError("");
+    try {
+      const result = await respondToStaffHandover(pendingHandover.id, decision);
+      setActionError(result.message || (decision === "ACCEPT" ? "Handover accepted." : "Handover declined."));
+      await loadQueue(true);
+    } catch (err) {
+      setHandoverResponseError(err.message || "Unable to respond to this handover.");
+      await loadQueue(true);
+    } finally {
+      setHandoverResponseBusy(false);
+    }
+  };
+
+  if (location.pathname.endsWith("/history")) return <><StaffHistoryPage /><StaffHandoverDecisionDialog handover={pendingHandover} busy={handoverResponseBusy} error={handoverResponseError} onRespond={respondToHandover} /></>;
+  if (location.pathname.endsWith("/profile")) return <><StaffProfilePage user={user} /><StaffHandoverDecisionDialog handover={pendingHandover} busy={handoverResponseBusy} error={handoverResponseError} onRespond={respondToHandover} /></>;
 
   if (loading) {
     return (
@@ -269,6 +289,8 @@ function StaffPage({ user }) {
   return (
     <main id="main-content" className="min-h-screen bg-canvas px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-7xl space-y-7">
+
+        <StaffHandoverDecisionDialog handover={pendingHandover} busy={handoverResponseBusy} error={handoverResponseError} onRespond={respondToHandover} />
 
         {/* Header */}
         <section className="space-y-5">
@@ -309,9 +331,9 @@ function StaffPage({ user }) {
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex sm:items-center sm:justify-between sm:gap-4">
-          <div><h2 className="font-bold text-slate-900">Shift handover</h2><p className="mt-1 text-sm text-slate-500">Hand your queue to a colleague. Their own counter and queue stay assigned to them.</p></div>
+          <div><h2 className="font-bold text-slate-900">Shift handover</h2><p className="mt-1 text-sm text-slate-500">Request a handover. Your queue stays yours until the colleague accepts it.</p></div>
           <button type="button" disabled={availability !== "ONLINE" || allQueueCurrentToken} onClick={() => void openHandover()} className="mt-3 shrink-0 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:mt-0">Hand over shift</button>
-          {handoverOpen && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHandoverOpen(false); }}><form onSubmit={submitHandover} className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-2xl"><div><h3 className="text-xl font-bold">Hand over your queue</h3><p className="mt-1 text-sm text-slate-500">Your colleague will see your queue as a separate list alongside their own. Your counter assignment is unchanged.</p></div><label className="block text-sm font-semibold">Colleague<select required value={handoverTarget} onChange={(event) => setHandoverTarget(event.target.value)} className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-3" disabled={!handoverStaff.length}><option value="">{handoverStaff.length ? "Select colleague" : "No eligible colleagues are assigned to this service"}</option>{handoverStaff.map((staff) => <option value={staff.id} key={staff.id}>{staff.name} · {staff.availability === "ONLINE" ? "Online" : "Offline"} · own counter: {staff.currentCounter}</option>)}</select></label><label className="block text-sm font-semibold">Handover note<textarea required minLength={3} maxLength={300} rows={3} value={handoverReason} onChange={(event) => setHandoverReason(event.target.value)} placeholder="Add a brief reason or context" className="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-3 font-normal"/></label><p className="text-xs text-slate-500">The admin can see the handover in the audit log. Finish or resolve your currently accepted token first.</p><div className="flex justify-end gap-2"><button type="button" onClick={() => setHandoverOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold">Cancel</button><button disabled={handoverBusy || !handoverTarget} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{handoverBusy ? "Handing over…" : "Confirm handover"}</button></div></form></div>}
+          {handoverOpen && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHandoverOpen(false); }}><form onSubmit={submitHandover} className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-2xl"><div><h3 className="text-xl font-bold">Request a queue handover</h3><p className="mt-1 text-sm text-slate-500">Your colleague must accept before the queue moves. Your own assignment stays unchanged.</p></div><label className="block text-sm font-semibold">Colleague<select required value={handoverTarget} onChange={(event) => setHandoverTarget(event.target.value)} className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-3" disabled={!handoverStaff.length}><option value="">{handoverStaff.length ? "Select colleague" : "No eligible colleagues are assigned to this service"}</option>{handoverStaff.map((staff) => <option value={staff.id} key={staff.id}>{staff.name} · {staff.availability === "ONLINE" ? "Online" : "Offline"} · own counter: {staff.currentCounter}</option>)}</select></label><label className="block text-sm font-semibold">Handover note<textarea required minLength={3} maxLength={300} rows={3} value={handoverReason} onChange={(event) => setHandoverReason(event.target.value)} placeholder="Add a brief reason or context" className="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-3 font-normal"/></label><p className="text-xs text-slate-500">You can continue working while the request is pending. Finish or resolve your current token before sending the request.</p><div className="flex justify-end gap-2"><button type="button" onClick={() => setHandoverOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold">Cancel</button><button disabled={handoverBusy || !handoverTarget} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{handoverBusy ? "Sending request…" : "Send handover request"}</button></div></form></div>}
         </section>
 
         {(queue?.queues?.length || 0) > 1 && <section className="rounded-2xl border border-blue-200 bg-white p-4 shadow-sm" aria-label="Choose queue">
@@ -555,6 +577,11 @@ function StaffPage({ user }) {
       </div>
     </main>
   );
+}
+
+function StaffHandoverDecisionDialog({ handover, busy, error, onRespond }) {
+  if (!handover) return null;
+  return <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-4" role="presentation"><section role="dialog" aria-modal="true" aria-labelledby="handover-request-title" className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-2xl"><div><p className="text-xs font-bold uppercase tracking-wide text-blue-700">Shift handover request</p><h2 id="handover-request-title" className="mt-1 text-xl font-bold text-slate-900">Accept this queue?</h2><p className="mt-2 text-sm leading-6 text-slate-600">{handover.fromStaff?.name || "A colleague"} wants to hand over their queue to you. Your own queue and assignment remain separate.</p></div><div className="rounded-xl bg-slate-50 p-4 text-sm"><p><span className="font-semibold">Service:</span> {handover.service?.name || "Service"}</p><p className="mt-1"><span className="font-semibold">Counter:</span> {handover.counter?.label || "All counters"}</p><p className="mt-2"><span className="font-semibold">Reason:</span> {handover.reason}</p></div>{error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" disabled={busy} onClick={() => void onRespond("REJECT")} className="rounded-xl border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 disabled:opacity-50">{busy ? "Saving…" : "Reject shift"}</button><button type="button" disabled={busy} onClick={() => void onRespond("ACCEPT")} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Saving…" : "Accept shift"}</button></div></section></div>;
 }
 
 function createHistoryMonthOptions(timezone = "Asia/Kolkata") {

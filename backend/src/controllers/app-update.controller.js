@@ -33,7 +33,7 @@ export async function notifyVisitorsAboutRelease(req, res) {
   if (releaseUrl.protocol !== "https:" || releaseUrl.hostname !== "github.com" || releaseUrl.pathname.split("/").slice(1, 3).join("/").toLowerCase() !== "piyushlohar2008-byte/queue-ease" || !releaseUrl.pathname.includes("/releases/")) {
     return res.status(400).json({ success: false, message: "The release URL must belong to the QueueEase GitHub repository." });
   }
-  if (typeof version !== "string" || !/^v?\d+\.\d+\.\d+([+-][\w.-]+)?$/.test(version) || typeof title !== "string") {
+  if (typeof version !== "string" || !/^v?\d+\.\d+(?:\.\d+)?(?:-[\w.-]+)?(?:\+[\w.-]+)?$/.test(version) || typeof title !== "string") {
     return res.status(400).json({ success: false, message: "A semantic version and release title are required." });
   }
 
@@ -46,14 +46,14 @@ export async function notifyVisitorsAboutRelease(req, res) {
   const notificationTitle = `QueueEase update ${version} is available`;
 
   try {
-    const visitors = await prisma.user.findMany({
-      where: { role: "VISITOR", status: "ACTIVE" },
+    const recipients = await prisma.user.findMany({
+      where: { role: { in: ["VISITOR", "STAFF", "ORGANIZATION_ADMIN", "PLATFORM_ADMIN"] }, status: "ACTIVE" },
       select: { id: true },
     });
 
-    if (visitors.length) {
+    if (recipients.length) {
       await prisma.notification.createMany({
-        data: visitors.map(({ id }) => ({
+        data: recipients.map(({ id }) => ({
           userId: id,
           type: "APP_UPDATE",
           title: notificationTitle,
@@ -69,7 +69,7 @@ export async function notifyVisitorsAboutRelease(req, res) {
       releaseUrl: releaseUrl.toString(),
     });
 
-    return res.status(200).json({ success: true, recipients: visitors.length, ...delivery });
+    return res.status(200).json({ success: true, recipients: recipients.length, ...delivery });
   } catch (error) {
     console.error("App update push delivery error:", error);
     return res.status(503).json({ success: false, message: "Release notifications could not be sent. Check Firebase Admin configuration." });

@@ -5,6 +5,7 @@ import prisma from "../config/prisma.js";
 import { sendPasswordResetEmail } from "../config/email.js";
 import { getOrganizationDate } from "../services/date.service.js";
 import { writeAuditLog } from "../services/audit.service.js";
+import { createNotification } from "../services/notification.service.js";
 import { publishQueueUpdate } from "../services/queue-update.service.js";
 import { consumeCaptchaChallenge } from "../services/captcha.service.js";
 import { sessionCookieOptions } from "../config/session-cookie.js";
@@ -289,6 +290,21 @@ export const getCurrentUser = (req, res) => {
 export const logout = async (req, res) => {
   try {
     if (req.user?.role === "STAFF") {
+      const pendingRequests = await prisma.staffHandover.findMany({
+        where: { fromStaffId: req.user.id, organizationId: req.user.organizationId, status: "PENDING" },
+        select: { id: true, toStaffId: true },
+      });
+      const cancelledRequestIds = [];
+      for (const request of pendingRequests) {
+        const cancelled = await prisma.staffHandover.updateMany({ where: { id: request.id, status: "PENDING" }, data: { status: "CANCELLED" } });
+        if (cancelled.count) cancelledRequestIds.push(request.toStaffId);
+      }
+      await Promise.allSettled(cancelledRequestIds.map((userId) => createNotification({
+        userId,
+        type: "STAFF_HANDOVER",
+        title: "Handover request cancelled",
+        message: `${req.user.name} signed out before your response. The queue remains with them until a new handover request is sent.`,
+      })));
       const markedOffline = await prisma.user.updateMany({
         where: { id: req.user.id, availability: "ONLINE" },
         data: { availability: "OFFLINE" },

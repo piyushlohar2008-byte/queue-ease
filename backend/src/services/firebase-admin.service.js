@@ -29,7 +29,7 @@ export async function sendAppUpdatePush({ version, title, message, releaseUrl })
   if (!messaging) throw new Error("Firebase messaging is not configured.");
 
   const devices = await prisma.pushDevice.findMany({
-    where: { user: { role: "VISITOR", status: "ACTIVE" } },
+    where: { user: { role: { in: ["VISITOR", "STAFF", "ORGANIZATION_ADMIN", "PLATFORM_ADMIN"] }, status: "ACTIVE" } },
     select: { token: true },
   });
 
@@ -83,7 +83,7 @@ export async function sendPushToUser({ userId, notification }) {
   if (!messaging) return { devices: 0, sent: 0, failed: 0 };
 
   const devices = await prisma.pushDevice.findMany({
-    where: { userId, user: { role: "VISITOR", status: "ACTIVE" } },
+    where: { userId, user: { role: { in: ["VISITOR", "STAFF", "ORGANIZATION_ADMIN", "PLATFORM_ADMIN"] }, status: "ACTIVE" } },
     select: { token: true },
   });
   if (!devices.length) return { devices: 0, sent: 0, failed: 0 };

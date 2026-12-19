@@ -504,6 +504,7 @@ enum StaffShiftStatus {
 }
 
 enum HandoverStatus {
+  PENDING
   ACTIVE
   COMPLETED
   CANCELLED

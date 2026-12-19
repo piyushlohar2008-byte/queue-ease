@@ -823,7 +823,7 @@ export default function Navbar() {
             </div>
           </div>}
 
-          {user && ["visitor", "staff", "admin"].includes(role) && <NotificationBell />}
+          {user && ["visitor", "staff", "admin", "platform_admin"].includes(role) && <NotificationBell />}
 
         </nav>
 

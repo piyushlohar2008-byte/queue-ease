@@ -1,4 +1,4 @@
-name: Notify QueueEase visitors about app releases
+name: Notify QueueEase users about app releases
 
 on:
   release:
@@ -8,14 +8,14 @@ permissions:
   contents: read
 
 jobs:
-  notify-visitors:
+  notify-users:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Send release notification to registered devices
+      - name: Send release notification to all active users and registered devices
         run: node backend/scripts/notify-github-release.js
         env:
           GITHUB_EVENT_PATH: ${{ github.event_path }}

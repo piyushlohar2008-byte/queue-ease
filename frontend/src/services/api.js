@@ -445,6 +445,10 @@ export function handoverStaffShift(toStaffId, reason) {
   return apiRequest("/staff/handover", { method: "POST", body: JSON.stringify({ toStaffId, reason }) });
 }
 
+export function respondToStaffHandover(handoverId, decision) {
+  return apiRequest(`/staff/handovers/${encodeURIComponent(handoverId)}/respond`, { method: "POST", body: JSON.stringify({ decision }) });
+}
+
 export function changePassword(currentPassword, newPassword) {
   return apiRequest("/auth/change-password", {
     method: "POST",

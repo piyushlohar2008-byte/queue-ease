@@ -485,6 +485,7 @@ export const updateStaffAvailability = async (req, res) => {
     if (!assignment) return res.status(403).json({ success: false, message: "You are not assigned to an active service." });
     const today = getOrganizationDate(organization?.timezone);
     let returnedQueues = [];
+    let cancelledHandoverRequests = [];
     await prisma.$transaction(async (tx) => {
       if (availability === "ONLINE") {
         const handedQueues = await tx.staffHandover.findMany({ where: { fromStaffId: req.user.id, organizationId: req.user.organizationId, status: "ACTIVE" }, select: { id: true, serviceId: true, counterId: true, toStaffId: true } });
@@ -509,6 +510,14 @@ export const updateStaffAvailability = async (req, res) => {
           const conflict = new Error("Complete or resolve your accepted token before going offline.");
           conflict.statusCode = 409;
           throw conflict;
+        }
+        cancelledHandoverRequests = await tx.staffHandover.findMany({
+          where: { fromStaffId: req.user.id, organizationId: req.user.organizationId, status: "PENDING" },
+          select: { id: true, toStaffId: true, serviceId: true },
+        });
+        for (const request of cancelledHandoverRequests) {
+          await tx.staffHandover.update({ where: { id: request.id }, data: { status: "CANCELLED" } });
+          await writeAuditLog({ client: tx, actor: req.user, organizationId: req.user.organizationId, action: "STAFF_SHIFT_HANDOVER_CANCELLED", entityType: "STAFF_HANDOVER", entityId: request.id, details: { fromStaffId: req.user.id, toStaffId: request.toStaffId, serviceId: request.serviceId, reason: "Requesting staff member went offline" }, throwOnError: true });
         }
         const coveredQueues = await tx.staffHandover.findMany({ where: { toStaffId: req.user.id, organizationId: req.user.organizationId, status: "ACTIVE" }, select: { serviceId: true, counterId: true } });
         for (const handover of coveredQueues) {
@@ -540,6 +549,12 @@ export const updateStaffAvailability = async (req, res) => {
       type: "STAFF_HANDOVER",
       title: "Handed-over queue returned",
       message: `${req.user.name} is back online. The ${assignment.counter?.label || "handed-over"} queue for ${assignment.service.name} has returned to them.`,
+    })));
+    await Promise.allSettled(cancelledHandoverRequests.map((request) => createNotification({
+      userId: request.toStaffId,
+      type: "STAFF_HANDOVER",
+      title: "Handover request cancelled",
+      message: `${req.user.name} went offline before your response. The queue remains with them until a new handover request is sent.`,
     })));
     await writeAuditLog({ actor: req.user, organizationId: req.user.organizationId, action: `STAFF_WENT_${availability}`, entityType: "STAFF", entityId: req.user.id });
 
@@ -610,10 +625,17 @@ export const getStaffQueue = async (req, res) => {
     const organization = await prisma.organization.findUnique({ where: { id: organizationId }, select: { timezone: true } });
     const today = getOrganizationDate(organization?.timezone);
 
-    const sessions = await prisma.queueSession.findMany({
-      where: { organizationId, serviceId: { in: [...new Set(scopes.map((scope) => scope.serviceId))] }, sessionDate: today, status: "OPEN" },
-      include: { tokens: { orderBy: [{ queueOrderAt: "asc" }, { id: "asc" }], include: { user: { select: { id: true, name: true, email: true, mobile: true } } } } },
-    });
+    const [sessions, pendingHandovers] = await Promise.all([
+      prisma.queueSession.findMany({
+        where: { organizationId, serviceId: { in: [...new Set(scopes.map((scope) => scope.serviceId))] }, sessionDate: today, status: "OPEN" },
+        include: { tokens: { orderBy: [{ queueOrderAt: "asc" }, { id: "asc" }], include: { user: { select: { id: true, name: true, email: true, mobile: true } } } } },
+      }),
+      prisma.staffHandover.findMany({
+        where: { toStaffId: req.user.id, organizationId, status: "PENDING" },
+        include: { fromStaff: { select: { id: true, name: true } }, service: { select: { id: true, name: true } }, counter: { select: { id: true, label: true, location: true } } },
+        orderBy: { createdAt: "asc" },
+      }),
+    ]);
     const formatToken = (token) => ({ id: token.id, tokenNumber: `DQ-${String(token.tokenNumber).padStart(4, "0")}`, status: token.status.charAt(0) + token.status.slice(1).toLowerCase(), issuedAt: token.issuedAt, calledAt: token.calledAt, arrivalDeadline: token.arrivalDeadline, skipReason: token.skipReason, servingAt: token.servingAt, completedAt: token.completedAt, visitor: token.user ? { id: token.user.id, name: token.user.name, email: token.user.email, mobile: token.user.mobile } : null });
     const queues = scopes.map((scope) => {
       const session = sessions.find(({ serviceId }) => serviceId === scope.serviceId);
@@ -632,7 +654,7 @@ export const getStaffQueue = async (req, res) => {
     }
 
     const ownQueue = visibleQueues.find(({ queueType }) => queueType === "OWN") || visibleQueues[0];
-    return res.status(200).json({ success: true, ...ownQueue, availability: currentTokenExists ? "BUSY" : savedAvailability, queues: visibleQueues });
+    return res.status(200).json({ success: true, ...ownQueue, availability: currentTokenExists ? "BUSY" : savedAvailability, queues: visibleQueues, pendingHandovers });
   } catch (error) {
     console.error(
       "Get staff queue error:",

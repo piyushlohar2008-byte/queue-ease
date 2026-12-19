@@ -40,7 +40,7 @@ export function NotificationProvider({
 
   const audioContextRef = useRef(null);
   const notificationRole = String(user?.role || "").toUpperCase();
-  const canUseNotifications = ["VISITOR", "STAFF", "ORGANIZATION_ADMIN"].includes(notificationRole);
+  const canUseNotifications = ["VISITOR", "STAFF", "ORGANIZATION_ADMIN", "PLATFORM_ADMIN"].includes(notificationRole);
 
   // ------------------------------------------------------------
   // LOAD NOTIFICATIONS FROM DATABASE

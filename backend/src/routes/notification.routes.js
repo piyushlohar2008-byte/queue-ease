@@ -20,8 +20,8 @@ router.get(
   getNotifications
 );
 
-router.post("/devices", authenticateToken, authorizeRoles("VISITOR", "STAFF", "ORGANIZATION_ADMIN"), registerPushDevice);
-router.delete("/devices", authenticateToken, authorizeRoles("VISITOR", "STAFF", "ORGANIZATION_ADMIN"), unregisterPushDevice);
+router.post("/devices", authenticateToken, authorizeRoles("VISITOR", "STAFF", "ORGANIZATION_ADMIN", "PLATFORM_ADMIN"), registerPushDevice);
+router.delete("/devices", authenticateToken, authorizeRoles("VISITOR", "STAFF", "ORGANIZATION_ADMIN", "PLATFORM_ADMIN"), unregisterPushDevice);
 
 router.patch(
   "/read-all",
